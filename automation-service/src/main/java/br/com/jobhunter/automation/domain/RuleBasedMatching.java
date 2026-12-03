@@ -11,6 +11,11 @@ public class RuleBasedMatching implements MatchingStrategy {
         if (!j.active()) return discarded(c,j,"Vaga inativa.");
         if (p.excludedAreas().stream().anyMatch(a -> Text.containsTerm(searchable,a)))
             return discarded(c,j,"Área excluída pelo candidato.");
+        if (!p.desiredRoles().isEmpty() && p.desiredRoles().stream().noneMatch(role -> Text.containsTerm(j.title(),role)))
+            return discarded(c,j,"Título fora dos cargos ou tipos de vaga desejados.");
+        String vacancyText = searchable+" "+j.description()+" "+String.join(" ",j.requirements());
+        if (!p.desiredKeywords().isEmpty() && p.desiredKeywords().stream().noneMatch(keyword -> Text.containsTerm(vacancyText,keyword)))
+            return discarded(c,j,"Vaga sem as palavras-chave desejadas.");
         if (!p.interestAreas().isEmpty() && p.interestAreas().stream().noneMatch(a -> Text.containsTerm(searchable+" "+j.description(),a)))
             return discarded(c,j,"Fora das áreas de interesse.");
         if (!p.workModes().isEmpty() && p.workModes().stream().noneMatch(m -> m.equalsIgnoreCase(j.workMode())))

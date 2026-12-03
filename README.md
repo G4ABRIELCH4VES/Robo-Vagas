@@ -13,6 +13,8 @@ docker compose up -d --build --wait --wait-timeout 180
 
 Acesse **http://localhost:8080**. Em **Meu perfil**, cadastre suas informações ou use **Preencher exemplo** e **Salvar perfil**. Em **Meu robô**, configure a fonte e execute um ciclo ou inicie a busca periódica. O exemplo é identificado como fictício; as vagas demonstrativas não recebem envios.
 
+Nos filtros de vagas, clique em **Selecionar** para abrir o menu com checkboxes. Você pode marcar várias opções, pesquisar na lista, limpar a seleção ou adicionar uma opção personalizada nos campos livres. **Concluir** fecha o menu; **Salvar perfil** grava as escolhas. Os menus também funcionam com Tab, Espaço e Escape.
+
 ```bash
 docker compose ps
 docker compose logs -f automation-service
@@ -27,6 +29,7 @@ Este é um workspace pessoal de desenvolvimento: a porta é publicada apenas em 
 ## O que funciona
 
 - Cadastro e edição de candidatos, informações profissionais e preferências.
+- Campos livres para cargos/tipos de vaga e palavras-chave, em **Meu perfil → Que vagas você procura?**, aplicados pelo robô nos próximos ciclos.
 - Coleta demonstrativa, importação manual via API e conector da API pública Arbeitnow.
 - Deduplicação por identidade da fonte, URL sem parâmetros de rastreamento e impressão do conteúdo.
 - Exclusão de áreas antes da pontuação; filtros por interesse, modalidade, localização e senioridade.
@@ -56,6 +59,14 @@ scripts/smoke.py      Verificação do fluxo entre os containers
 Cada microsserviço possui aplicação Spring, processo, banco, migrações e imagem próprios. `contracts` é uma biblioteca, não um quarto serviço. A comunicação é HTTP; não há consultas cruzadas aos bancos.
 
 Veja [arquitetura e decisões](docs/architecture.md), [requisitos dos diagramas](docs/requirements.md) e [exemplos da API](docs/api.md).
+
+## CI/CD
+
+A esteira do GitHub Actions executa a suíte Java com PostgreSQL real, valida frontend e Compose, constrói o ambiente Docker e verifica o fluxo completo pelo smoke. Os relatórios e logs ficam disponíveis como artefatos da execução.
+
+Em pull requests, a esteira valida as alterações. Após um push aprovado na `main`, publica as quatro imagens testadas no GitHub Container Registry, com tags do commit e `latest`. O arquivo `compose.registry.yml` permite instalar uma versão publicada sem compilar localmente. Deploy automático em servidor depende da definição do destino de hospedagem.
+
+Veja [etapas, imagens, instalação e retorno de versões](docs/ci-cd.md).
 
 ## Verificar
 

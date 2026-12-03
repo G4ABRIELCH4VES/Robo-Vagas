@@ -6,3 +6,4 @@
 tmp/
 .tools/
 __pycache__/
+.playwright-mcp/

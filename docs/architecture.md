@@ -69,6 +69,8 @@ O bloqueio transacional permanece durante as chamadas HTTP. Isso é adequado par
 
 Áreas excluídas prevalecem sobre o score. Listas vazias significam ausência de restrição. A comparação ignora acentos e caixa; usa limites de palavras para não tratar JavaScript como Java. Não existe interpretação semântica ou inferência por IA.
 
+O candidato pode escolher livremente cargos/tipos de vaga (`desiredRoles`, no título) e conhecimentos/palavras-chave (`desiredKeywords`, no título, área, descrição ou requisitos). As opções de uma lista são alternativas; todos os grupos preenchidos precisam corresponder. Esses critérios não alteram as habilidades declaradas no perfil. Perfis antigos sem os campos novos mantêm listas vazias e o comportamento anterior. Uma edição vale para os próximos ciclos, sem reescrever o histórico.
+
 Com requisitos estruturados, score = requisitos encontrados / requisitos totais × 100. Sem requisitos estruturados, score = habilidades do candidato encontradas no texto / habilidades cadastradas × 100. Listas vazias geram zero. Um requisito ausente reduz a pontuação e não descarta a vaga por si só.
 
 O currículo prioriza habilidades citadas na vaga e preserva as experiências, projetos, formação e certificações fornecidos. As informações selecionadas são verificadas contra o perfil antes da persistência. Os snapshots não são reescritos quando o candidato edita o perfil. O sistema não verifica documentos profissionais externos; a fonte factual é o cadastro do próprio candidato.
