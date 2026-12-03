@@ -1,0 +1,40 @@
+{
+  "name": "Candidato de exemplo",
+  "email": "candidato@example.com",
+  "phone": "11900000000",
+  "city": "São Paulo",
+  "profile": {
+    "education": "Sistemas de Informação",
+    "skills": [
+      "Java",
+      "Spring",
+      "PostgreSQL",
+      "Docker"
+    ],
+    "qualities": [
+      "Organização"
+    ],
+    "experiences": [
+      "Projeto de exemplo com API REST."
+    ],
+    "projects": [],
+    "certifications": []
+  },
+  "preferences": {
+    "interestAreas": [
+      "Backend",
+      "Java"
+    ],
+    "excludedAreas": [
+      "QA"
+    ],
+    "locations": [],
+    "workModes": [
+      "REMOTE"
+    ],
+    "seniorities": [],
+    "minimumScore": 60,
+    "automaticApplications": false
+  }
+}
+

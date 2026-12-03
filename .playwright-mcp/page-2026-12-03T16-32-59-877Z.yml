@@ -1,0 +1,160 @@
+- generic [active] [ref=e1]:
+  - complementary [ref=e2]:
+    - link "jh ↗ JobHunter" [ref=e3] [cursor=pointer]:
+      - /url: "#overview"
+      - generic [ref=e4]:
+        - text: jh
+        - generic [ref=e5]: ↗
+      - generic [ref=e6]: JobHunter
+    - navigation "Navegação principal" [ref=e7]:
+      - link "◫ Visão geral" [ref=e8] [cursor=pointer]:
+        - /url: "#overview"
+        - generic [ref=e9]: ◫
+        - text: Visão geral
+      - link "⌕ Oportunidades" [ref=e10] [cursor=pointer]:
+        - /url: "#opportunities"
+        - generic [ref=e11]: ⌕
+        - text: Oportunidades
+      - link "▤ Candidaturas" [ref=e12] [cursor=pointer]:
+        - /url: "#applications"
+        - generic [ref=e13]: ▤
+        - text: Candidaturas
+      - link "♧ Meu perfil" [ref=e14] [cursor=pointer]:
+        - /url: "#profile"
+        - generic [ref=e15]: ♧
+        - text: Meu perfil
+      - link "⚙ Meu robô" [ref=e16] [cursor=pointer]:
+        - /url: "#robot"
+        - generic [ref=e17]: ⚙
+        - text: Meu robô
+  - generic [ref=e18]:
+    - banner [ref=e19]:
+      - generic [ref=e20]: Workspace/Visão geral
+      - generic [ref=e21]:
+        - generic [ref=e22]: Candidato ativo
+        - combobox "Candidato ativo" [ref=e23]:
+          - option "Candidato de teste local" [selected]
+        - generic [ref=e24]: LOCAL
+    - main [ref=e25]:
+      - generic [ref=e26]:
+        - generic [ref=e27]:
+          - generic [ref=e28]:
+            - paragraph [ref=e29]: UM PASSO MAIS PERTO
+            - heading "Seu próximo capítulo começa aqui." [level=1] [ref=e30]
+            - paragraph [ref=e31]: Suas oportunidades, organizadas em um só lugar.
+          - button "↻ Executar busca" [ref=e32] [cursor=pointer]
+        - generic [ref=e33]:
+          - generic [ref=e34]:
+            - generic [ref=e35]: BUSCA COM PROPÓSITO
+            - heading "Menos procura. Mais possibilidades." [level=2] [ref=e37]: Menos procura.Mais possibilidades.
+            - paragraph [ref=e38]: Seu perfil orienta a busca. Suas preferências definem o caminho. Você escolhe o próximo passo.
+            - link "Completar meu perfil ↗" [ref=e39] [cursor=pointer]:
+              - /url: "#profile"
+              - text: Completar meu perfil
+              - generic [ref=e40]: ↗
+          - generic [aria-hidden] [ref=e41]:
+            - generic [ref=e45]: ↗
+            - generic [ref=e46]: ··· ··· ···
+        - generic [ref=e47]:
+          - article [ref=e48]:
+            - generic [ref=e49]:
+              - text: Vagas analisadas
+              - generic [ref=e50]: ⌕
+            - strong [ref=e51]: "1"
+            - text: No último ciclo de busca
+          - article [ref=e52]:
+            - generic [ref=e53]:
+              - text: Boas conexões
+              - generic [ref=e54]: ✧
+            - strong [ref=e55]: "1"
+            - text: Dentro das suas preferências
+          - article [ref=e56]:
+            - generic [ref=e57]:
+              - text: Candidaturas
+              - generic [ref=e58]: ↗
+            - strong [ref=e59]: "3"
+            - text: Currículos prontos para revisão
+          - article [ref=e60]:
+            - generic [ref=e61]:
+              - text: Status do robô
+              - generic [ref=e62]: ◉
+            - strong [ref=e63]: Encerrado
+            - text: "Última busca: 03/12/2026, 13:32"
+        - generic [ref=e64]:
+          - generic [ref=e65]:
+            - heading "Oportunidades para você 3" [level=2] [ref=e66]:
+              - text: Oportunidades para você
+              - generic [ref=e67]: "3"
+            - paragraph [ref=e68]: Conexões que fazem sentido para o seu perfil.
+          - link "Ver todas ↗" [ref=e69] [cursor=pointer]:
+            - /url: "#opportunities"
+        - generic [ref=e70]:
+          - article [ref=e71]:
+            - generic [ref=e72]:
+              - generic [ref=e73]: T
+              - generic [ref=e74]:
+                - generic [ref=e75]: Teste local smoke-e08a4de5f341493abf6c362f425e4513
+                - generic [ref=e76]: MANUAL
+              - generic [ref=e77]: 100% conexão
+            - heading "Backend Java de teste local" [level=3] [ref=e78]
+            - generic [ref=e79]:
+              - generic [ref=e80]: ⌖ Brasil
+              - generic [ref=e81]: ·
+              - generic [ref=e82]: Remoto
+              - generic [ref=e83]: ·
+              - generic [ref=e84]: PLENO
+            - generic [ref=e85]:
+              - generic [ref=e86]: Java
+              - generic [ref=e87]: Spring
+            - generic [ref=e88]:
+              - generic [ref=e89]: Dentro das suas preferências
+              - button "Ver oportunidade ↗" [ref=e90] [cursor=pointer]
+          - article [ref=e91]:
+            - generic [ref=e92]:
+              - generic [ref=e93]: A
+              - generic [ref=e94]:
+                - generic [ref=e95]: Aurora • demonstração
+                - generic [ref=e96]: DEMONSTRAÇÃO · VAGA FICTÍCIA
+              - generic [ref=e97]: 100% conexão
+            - heading "Desenvolvedor Java Backend" [level=3] [ref=e98]
+            - generic [ref=e99]:
+              - generic [ref=e100]: ⌖ Brasil
+              - generic [ref=e101]: ·
+              - generic [ref=e102]: Remoto
+              - generic [ref=e103]: ·
+              - generic [ref=e104]: PLENO
+            - generic [ref=e105]:
+              - generic [ref=e106]: Java
+              - generic [ref=e107]: Spring
+              - generic [ref=e108]: PostgreSQL
+            - generic [ref=e109]:
+              - generic [ref=e110]: Dentro das suas preferências
+              - button "Ver oportunidade ↗" [ref=e111] [cursor=pointer]
+          - article [ref=e112]:
+            - generic [ref=e113]:
+              - generic [ref=e114]: Ó
+              - generic [ref=e115]:
+                - generic [ref=e116]: Órbita • demonstração
+                - generic [ref=e117]: DEMONSTRAÇÃO · VAGA FICTÍCIA
+              - generic [ref=e118]: 75% conexão
+            - heading "Engenheiro de Software Java" [level=3] [ref=e119]
+            - generic [ref=e120]:
+              - generic [ref=e121]: ⌖ Brasil
+              - generic [ref=e122]: ·
+              - generic [ref=e123]: Remoto
+              - generic [ref=e124]: ·
+              - generic [ref=e125]: SENIOR
+            - generic [ref=e126]:
+              - generic [ref=e127]: Java
+              - generic [ref=e128]: Spring
+              - generic [ref=e129]: Docker
+              - generic [ref=e130]: AWS
+            - generic [ref=e131]:
+              - generic [ref=e132]: Dentro das suas preferências
+              - button "Ver oportunidade ↗" [ref=e133] [cursor=pointer]
+        - generic [ref=e134]:
+          - generic [ref=e135]: ◈
+          - paragraph [ref=e136]:
+            - strong [ref=e137]: Você está no controle.
+            - text: O robô prepara o currículo e organiza as vagas. O envio é feito por você na plataforma.
+      - generic [ref=e138]: JOBHUNTER · Construindo seu próximo passo

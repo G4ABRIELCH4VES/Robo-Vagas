@@ -1,0 +1,83 @@
+name: jobhunter
+x-database: &database
+  image: postgres:17-alpine
+  restart: unless-stopped
+  environment: &database-env
+    POSTGRES_USER: ${POSTGRES_USER:-jobhunter}
+    POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-localdev}
+  healthcheck:
+    test: ["CMD-SHELL", "pg_isready -U $$POSTGRES_USER"]
+    interval: 5s
+    timeout: 3s
+    retries: 15
+  networks: [backend]
+x-service: &service
+  restart: unless-stopped
+  environment: &service-env
+    PORT: 8080
+    DB_USER: ${POSTGRES_USER:-jobhunter}
+    DB_PASSWORD: ${POSTGRES_PASSWORD:-localdev}
+  networks: [backend]
+  mem_limit: 512m
+services:
+  profile-db:
+    <<: *database
+    environment:
+      <<: *database-env
+      POSTGRES_DB: profiles
+    volumes: [profiles-data:/var/lib/postgresql/data]
+  job-db:
+    <<: *database
+    environment:
+      <<: *database-env
+      POSTGRES_DB: jobs
+    volumes: [jobs-data:/var/lib/postgresql/data]
+  automation-db:
+    <<: *database
+    environment:
+      <<: *database-env
+      POSTGRES_DB: automation
+    volumes: [automation-data:/var/lib/postgresql/data]
+  profile-service:
+    <<: *service
+    build: {context: ., args: {SERVICE: profile-service}}
+    environment:
+      <<: *service-env
+      DB_URL: jdbc:postgresql://profile-db:5432/profiles
+    depends_on:
+      profile-db: {condition: service_healthy}
+  job-service:
+    <<: *service
+    build: {context: ., args: {SERVICE: job-service}}
+    environment:
+      <<: *service-env
+      DB_URL: jdbc:postgresql://job-db:5432/jobs
+    depends_on:
+      job-db: {condition: service_healthy}
+  automation-service:
+    <<: *service
+    build: {context: ., args: {SERVICE: automation-service}}
+    environment:
+      <<: *service-env
+      DB_URL: jdbc:postgresql://automation-db:5432/automation
+      PROFILE_SERVICE_URL: http://profile-service:8080
+      JOB_SERVICE_URL: http://job-service:8080
+      ROBOT_POLL_MS: ${ROBOT_POLL_MS:-15000}
+    depends_on:
+      automation-db: {condition: service_healthy}
+      profile-service: {condition: service_healthy}
+      job-service: {condition: service_healthy}
+  frontend:
+    build: {context: frontend}
+    restart: unless-stopped
+    ports: ["127.0.0.1:${FRONTEND_PORT:-8080}:80"]
+    networks: [backend]
+    depends_on:
+      automation-service: {condition: service_healthy}
+volumes:
+  profiles-data:
+  jobs-data:
+  automation-data:
+networks:
+  backend:
+

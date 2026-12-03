@@ -1,0 +1,27 @@
+server:
+  port: ${PORT:8081}
+  error:
+    include-message: never
+    include-stacktrace: never
+spring:
+  application:
+    name: profile-service
+  datasource:
+    url: ${DB_URL:jdbc:postgresql://localhost:5541/profiles}
+    username: ${DB_USER:jobhunter}
+    password: ${DB_PASSWORD:localdev}
+    hikari:
+      maximum-pool-size: 8
+  jackson:
+    deserialization:
+      fail-on-unknown-properties: true
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info
+  endpoint:
+    health:
+      probes:
+        enabled: true
+

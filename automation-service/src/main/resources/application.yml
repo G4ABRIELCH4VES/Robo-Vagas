@@ -1,0 +1,32 @@
+server:
+  port: ${PORT:8083}
+  error:
+    include-message: never
+    include-stacktrace: never
+spring:
+  application:
+    name: automation-service
+  datasource:
+    url: ${DB_URL:jdbc:postgresql://localhost:5543/automation}
+    username: ${DB_USER:jobhunter}
+    password: ${DB_PASSWORD:localdev}
+    hikari:
+      maximum-pool-size: 8
+  jackson:
+    deserialization:
+      fail-on-unknown-properties: true
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info
+  endpoint:
+    health:
+      probes:
+        enabled: true
+clients:
+  profiles: ${PROFILE_SERVICE_URL:http://localhost:8081}
+  jobs: ${JOB_SERVICE_URL:http://localhost:8082}
+robot:
+  poll-ms: ${ROBOT_POLL_MS:15000}
+

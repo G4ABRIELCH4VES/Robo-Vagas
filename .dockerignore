@@ -1,0 +1,7 @@
+**/target
+.git
+.env
+tmp
+.tools
+frontend
+*.pdf
