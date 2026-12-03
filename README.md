@@ -27,6 +27,7 @@ Este é um workspace pessoal de desenvolvimento: a porta é publicada apenas em 
 ## O que funciona
 
 - Cadastro e edição de candidatos, informações profissionais e preferências.
+- Campos livres para cargos/tipos de vaga e palavras-chave, em **Meu perfil → Que vagas você procura?**, aplicados pelo robô nos próximos ciclos.
 - Coleta demonstrativa, importação manual via API e conector da API pública Arbeitnow.
 - Deduplicação por identidade da fonte, URL sem parâmetros de rastreamento e impressão do conteúdo.
 - Exclusão de áreas antes da pontuação; filtros por interesse, modalidade, localização e senioridade.

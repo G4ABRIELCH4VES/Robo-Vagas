@@ -61,6 +61,12 @@ function renderApplications() {
 }
 function renderRobot(config=false) {
   const r=state.robot;
+  const preferences=state.candidates.find(c=>c.id===state.candidateId)?.preferences;
+  $('#robot-search-summary').textContent=preferences
+    ? 'Cargos: '+(preferences.desiredRoles?.join(', ')||'qualquer cargo')
+      +'. Palavras-chave: '+(preferences.desiredKeywords?.join(', ')||'sem restrição')
+      +'. Áreas: '+(preferences.interestAreas.join(', ')||'todas')+'.'
+    : 'Cadastre seu perfil para definir as vagas desejadas.';
   $('#robot-state').textContent=robotLabels[r?.state] || 'Pausado';
   $('#robot-description').textContent=r?.lastError || (r?.state==='RUNNING' ? 'Próximo ciclo: '+date(r.nextRun) : 'Última busca: '+date(r?.lastRun));
   if(config && r) { $('#robot-source').value=r.source; $('#robot-interval').value=r.intervalMinutes; }
@@ -116,7 +122,7 @@ $('#profile-form').addEventListener('submit',event=>{
     const form=new FormData(event.currentTarget);
     const payload={name:form.get('name'),email:form.get('email'),phone:form.get('phone'),city:form.get('city'),
       profile:{education:form.get('education'),skills:csv(form.get('skills')),qualities:csv(form.get('qualities')),experiences:lines(form.get('experiences')),projects:lines(form.get('projects')),certifications:lines(form.get('certifications'))},
-      preferences:{interestAreas:csv(form.get('interestAreas')),excludedAreas:csv(form.get('excludedAreas')),locations:csv(form.get('locations')),workModes:form.getAll('workModes'),seniorities:csv(form.get('seniorities')),minimumScore:Number(form.get('minimumScore')),automaticApplications:form.get('automaticApplications')==='on'}};
+      preferences:{desiredRoles:csv(form.get('desiredRoles')),desiredKeywords:csv(form.get('desiredKeywords')),interestAreas:csv(form.get('interestAreas')),excludedAreas:csv(form.get('excludedAreas')),locations:csv(form.get('locations')),workModes:form.getAll('workModes'),seniorities:csv(form.get('seniorities')),minimumScore:Number(form.get('minimumScore')),automaticApplications:form.get('automaticApplications')==='on'}};
     const candidate=await api('/api/candidates'+(state.candidateId?'/'+state.candidateId:''),{method:state.candidateId?'PUT':'POST',body:JSON.stringify(payload)});
     state.candidateId=candidate.id;await loadCandidates();await refresh();renderRobot(true);message('Perfil salvo. Você já pode configurar e executar sua busca.');
   });
@@ -132,7 +138,7 @@ $('#fill-demo').addEventListener('click',()=>{
   state.robot=null;state.analyses=[];state.applications=[];render();
   fillProfile({name:'Candidato de demonstração',email:'demo.'+Date.now()+'@example.com',phone:'(11) 90000-0000',city:'São Paulo',
     profile:{education:'Formação de exemplo em Sistemas de Informação',skills:['Java','Spring','PostgreSQL','Docker'],qualities:['Organização','Comunicação'],experiences:['Experiência fictícia: projeto acadêmico de API REST.'],projects:['Projeto de demonstração: catálogo de produtos com Java e Spring.'],certifications:[]},
-    preferences:{interestAreas:['Backend','Java'],excludedAreas:['QA'],locations:[],workModes:['REMOTE'],seniorities:[],minimumScore:60,automaticApplications:false}});
+    preferences:{desiredRoles:['Backend','Engenheiro de Software'],desiredKeywords:['Java'],interestAreas:[],excludedAreas:['QA'],locations:[],workModes:['REMOTE'],seniorities:[],minimumScore:60,automaticApplications:false}});
   message('Exemplo preenchido com dados fictícios. Clique em Salvar perfil para criar o candidato.');
 });
 $('#robot-form').addEventListener('submit',event=>{

@@ -38,6 +38,10 @@ Resposta 201 com `id` e cabeçalho `Location`. Nome/e-mail/telefone/cidade/forma
 
 A lista vazia de senioridade aceita qualquer valor. Caso restringida, uma vaga com senioridade desconhecida é descartada. A fonte Arbeitnow retorna UNSPECIFIED.
 
+As preferências também aceitam `desiredRoles` (cargos ou tipos de vaga, comparados ao título) e `desiredKeywords` (conhecimentos ou palavras-chave, comparados a título, área, descrição e requisitos). Ambos são listas livres: não há limitação a uma profissão ou tecnologia. Exemplo: `"desiredRoles":["Analista de dados","Assistente administrativo"],"desiredKeywords":["Excel","SQL"]`.
+
+Dentro de cada lista, qualquer opção pode corresponder; todos os grupos de filtros preenchidos precisam ser atendidos. Valores vazios não restringem a busca. Os dois campos novos são opcionais para compatibilidade com perfis antigos e assumem `[]` quando ausentes. Preferências de busca não acrescentam habilidades ao currículo. Alterações passam a valer nos próximos ciclos; análises e candidaturas anteriores permanecem no histórico.
+
 ## Configurar e executar
 
 Substitua CANDIDATE_ID pelo UUID recebido.

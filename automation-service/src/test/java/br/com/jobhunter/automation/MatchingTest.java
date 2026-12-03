@@ -52,5 +52,42 @@ class MatchingTest {
         assertThatThrownBy(()->ApplicationStatus.AWAITING_ACTION.requireTransition(ApplicationStatus.HIRED)).isInstanceOf(ConflictException.class);
         ApplicationStatus.SENT.requireTransition(ApplicationStatus.INTERVIEW);
     }
+    private Candidate searching(Candidate c,List<String> roles,List<String> keywords) {
+        var p=c.preferences();
+        return new Candidate(c.id(),c.name(),c.email(),c.phone(),c.city(),c.profile(),
+            new Preferences(p.interestAreas(),p.excludedAreas(),p.locations(),p.workModes(),p.seniorities(),p.minimumScore(),p.automaticApplications(),roles,keywords));
+    }
+    @Test void anyDesiredRoleCanMatchButOnlyInTheTitle() {
+        var c=searching(candidate(List.of("Java"),List.of(),0),List.of("Vendedor","Backend"),List.of());
+        assertThat(matching.analyze(c,job("Desenvolvimento",List.of("Java"))).selected()).isTrue();
+        var frontend=Job.from("manual",new JobInput("2","Frontend","Empresa","Colaboração com backend Java",
+            List.of("Java"),"Brasil","REMOTE","PLENO","https://example.com/job/2","Desenvolvimento"));
+        var result=matching.analyze(c,frontend);
+        assertThat(result.selected()).isFalse();
+        assertThat(result.reason()).contains("cargos");
+    }
+    @Test void keywordsAreAlternativesAndMustAlsoMatchTheChosenRole() {
+        var c=searching(candidate(List.of("Java"),List.of(),0),List.of("Backend"),List.of("Python","Java"));
+        assertThat(matching.analyze(c,job("Desenvolvimento",List.of("Java"))).selected()).isTrue();
+        var pythonOnly=searching(c,List.of("Backend"),List.of("Python"));
+        var result=matching.analyze(pythonOnly,job("Desenvolvimento",List.of("Java")));
+        assertThat(result.selected()).isFalse();
+        assertThat(result.reason()).contains("palavras-chave");
+        var otherRole=searching(c,List.of("Vendedor"),List.of("Java"));
+        assertThat(matching.analyze(otherRole,job("Desenvolvimento",List.of("Java"))).selected()).isFalse();
+    }
+    @Test void arbitraryProfessionsAndKeywordsAreSupported() {
+        var c=searching(candidate(List.of("Photoshop"),List.of(),60),List.of("Designer"),List.of("Photoshop"));
+        var design=Job.from("manual",new JobInput("3","Designer gráfico","Empresa","Criação de peças visuais.",
+            List.of("Photoshop"),"Brasil","REMOTE","PLENO","https://example.com/job/3","Design"));
+        assertThat(matching.analyze(c,design).selected()).isTrue();
+        assertThat(c.profile().skills()).containsExactly("Photoshop");
+    }
+    @Test void exclusionsStillWinOverDesiredRolesAndKeywords() {
+        var c=searching(candidate(List.of("Java"),List.of("QA"),0),List.of("Backend"),List.of("Java"));
+        var result=matching.analyze(c,job("QA",List.of("Java")));
+        assertThat(result.selected()).isFalse();
+        assertThat(result.reason()).contains("excluída");
+    }
 }
 

@@ -21,6 +21,8 @@
     "certifications": []
   },
   "preferences": {
+    "desiredRoles": [],
+    "desiredKeywords": [],
     "interestAreas": [
       "Backend",
       "Java"
