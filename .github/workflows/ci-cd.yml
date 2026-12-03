@@ -160,4 +160,3 @@ jobs:
       - name: Sign out
         if: always()
         run: docker logout ghcr.io
-

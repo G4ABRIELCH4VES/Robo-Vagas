@@ -97,4 +97,3 @@ Os relatórios de testes ficam em `*/target/surefire-reports/`. No GitHub, consu
 
 - [Publicar imagens Docker com GitHub Actions](https://docs.github.com/en/actions/tutorials/publish-packages/publish-docker-images).
 - [Publicar pacotes com GITHUB_TOKEN](https://docs.github.com/en/packages/managing-github-packages-using-github-actions-workflows/publishing-and-installing-a-package-with-github-actions).
-
