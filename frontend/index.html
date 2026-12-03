@@ -3,9 +3,10 @@
 <head>
   <meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1">
   <meta name="theme-color" content="#152e30"><title>JobHunter · Sua próxima oportunidade</title>
-  <link rel="icon" href="/favicon.svg" type="image/svg+xml"><link rel="stylesheet" href="/styles.css"><script type="module" src="/app.js"></script>
+  <link rel="icon" href="/favicon.svg" type="image/svg+xml"><link rel="stylesheet" href="/styles.css"><link rel="stylesheet" href="/forms.css?v=checkbox-selects"><script type="module" src="/app.js?v=checkbox-selects"></script>
 </head>
 <body>
+<a class="skip-link" href="#main-content">Pular para o conteúdo</a>
 <aside class="sidebar">
   <a class="brand" href="#overview"><span class="brand-mark">jh<span>↗</span></span><span>JobHunter<small>SEU PRÓXIMO PASSO</small></span></a>
   <div class="nav-label">WORKSPACE</div>
@@ -21,10 +22,10 @@
 </aside>
 <div class="workspace">
   <header class="topbar"><div><span class="breadcrumb">Workspace</span><span class="slash">/</span><span id="page-label">Visão geral</span></div><div class="topbar-right"><label class="sr-only" for="candidate-select">Candidato ativo</label><select id="candidate-select"><option value="">Cadastre seu perfil</option></select><span class="local-badge">LOCAL</span></div></header>
-  <main>
+  <main id="main-content" tabindex="-1">
     <div id="message" role="status" aria-live="polite" hidden></div>
-    <section id="view-overview" class="view">
-      <div class="page-heading"><div><p class="eyebrow">UM PASSO MAIS PERTO</p><h1>Seu próximo capítulo começa aqui.</h1><p>Suas oportunidades, organizadas em um só lugar.</p></div><button class="button primary run-button">↻ Executar busca</button></div>
+    <section id="view-overview" aria-labelledby="overview-heading" class="view">
+      <div class="page-heading"><div><p class="eyebrow">UM PASSO MAIS PERTO</p><h1 id="overview-heading">Seu próximo capítulo começa aqui.</h1><p>Suas oportunidades, organizadas em um só lugar.</p></div><button class="button primary run-button">↻ Executar busca</button></div>
       <div class="hero">
         <div><span class="pill"><span class="online-dot"></span> BUSCA COM PROPÓSITO</span><h2>Menos procura.<br>Mais possibilidades<span>.</span></h2><p>Seu perfil orienta a busca. Suas preferências<br class="desktop"> definem o caminho. Você escolhe o próximo passo.</p><a class="button white" href="#profile">Completar meu perfil <span>↗</span></a></div>
         <div class="hero-art" aria-hidden="true"><div class="orbit o1"></div><div class="orbit o2"></div><div class="orbit o3"></div><div class="art-center">↗</div><div class="art-tag tag-one"><i></i> Perfil conectado</div><div class="art-tag tag-two"><span>✧</span> Novas possibilidades</div><div class="art-dots">···<br>···<br>···</div></div>
@@ -40,49 +41,140 @@
       <div id="overview-jobs" class="job-grid"></div>
       <div class="bottom-note"><span>◈</span><p><strong>Você está no controle.</strong> O robô prepara o currículo e organiza as vagas. O envio é feito por você na plataforma.</p><a href="#robot">Configurar robô ↗</a></div>
     </section>
-    <section id="view-opportunities" class="view" hidden>
-      <div class="page-heading"><div><p class="eyebrow">ENCONTRE SEU CAMINHO</p><h1>Oportunidades</h1><p>Consulte a pontuação e entenda cada decisão da busca.</p></div><button class="button primary run-button">↻ Executar busca</button></div>
+    <section id="view-opportunities" aria-labelledby="opportunities-heading" class="view" hidden>
+      <div class="page-heading"><div><p class="eyebrow">ENCONTRE SEU CAMINHO</p><h1 id="opportunities-heading">Oportunidades</h1><p>Consulte a pontuação e entenda cada decisão da busca.</p></div><button class="button primary run-button">↻ Executar busca</button></div>
       <div class="toolbar"><label>Buscar por vaga ou empresa<input type="search" id="job-search" placeholder="Java, backend, empresa…"></label><label>Decisão<select id="decision-filter"><option value="SELECTED">Selecionadas</option><option value="ALL">Todas as análises</option><option value="DISCARDED">Descartadas</option></select></label></div>
       <div id="all-jobs" class="job-grid"></div>
     </section>
-    <section id="view-profile" class="view" hidden>
-      <div class="page-heading"><div><p class="eyebrow">SUA HISTÓRIA, SUAS POSSIBILIDADES</p><h1>Meu perfil</h1><p>Informe apenas experiências e habilidades que você possui.</p></div><button class="button secondary" id="fill-demo">Preencher exemplo</button></div>
+    <section id="view-profile" aria-labelledby="profile-heading" class="view" hidden>
+      <div class="page-heading"><div><p class="eyebrow">SUA HISTÓRIA, SUAS POSSIBILIDADES</p><h1 id="profile-heading">Meu perfil</h1><p>Informe apenas experiências e habilidades que você possui.</p></div><button class="button secondary" id="fill-demo">Preencher exemplo</button></div>
+      <p class="required-note">Os campos com <span class="required-mark" aria-hidden="true">*</span> são obrigatórios.</p>
       <form id="profile-form">
-        <div class="panel"><div class="panel-title"><span>01</span><div><h2>Informações pessoais</h2><p>Como você quer se apresentar.</p></div></div><div class="form-grid">
-          <label>Nome completo<input name="name" required maxlength="150" autocomplete="name"></label>
-          <label>E-mail<input name="email" type="email" required maxlength="254" autocomplete="email"></label>
-          <label>Telefone<input name="phone" required maxlength="40" autocomplete="tel"></label>
-          <label>Cidade<input name="city" required maxlength="150" autocomplete="address-level2"></label>
-        </div></div>
-        <div class="panel"><div class="panel-title"><span>02</span><div><h2>Perfil profissional</h2><p>Separe habilidades e qualidades por vírgula. Nas demais listas, use uma linha por item.</p></div></div><div class="form-grid">
-          <label class="full">Formação<textarea name="education" required maxlength="2000" rows="2"></textarea></label>
-          <label>Habilidades<input name="skills" placeholder="Java, Spring, PostgreSQL" maxlength="10000"></label>
-          <label>Qualidades<input name="qualities" placeholder="Comunicação, organização" maxlength="10000"></label>
-          <label>Experiências<textarea name="experiences" rows="4" placeholder="Uma experiência por linha"></textarea></label>
-          <label>Projetos<textarea name="projects" rows="4" placeholder="Um projeto por linha"></textarea></label>
-          <label class="full">Certificações<textarea name="certifications" rows="2" placeholder="Uma certificação por linha"></textarea></label>
-        </div></div>
-        <div class="panel"><div class="panel-title"><span>03</span><div><h2>Que vagas você procura?</h2><p>Escolha livremente os cargos e assuntos da sua busca. Separe as opções por vírgula.</p></div></div><div class="form-grid">
-          <label>Cargos ou tipos de vaga desejados<input name="desiredRoles" list="role-suggestions" placeholder="Ex.: analista de dados, vendedor, backend" maxlength="5000"><span class="hint">Buscamos esses termos no título da vaga. Deixe vazio para aceitar qualquer cargo.</span></label>
-          <label>Conhecimentos ou palavras-chave da vaga<input name="desiredKeywords" list="keyword-suggestions" placeholder="Ex.: Excel, inglês, Java, Python" maxlength="5000"><span class="hint">Filtros da busca; suas habilidades reais continuam no perfil profissional.</span></label>
-          <label>Áreas de interesse<input name="interestAreas" placeholder="Ex.: vendas, financeiro, desenvolvimento"></label>
-          <label>Áreas ou tipos de vaga excluídos<input name="excludedAreas" placeholder="Ex.: telemarketing, QA"></label>
-          <label>Localizações<input name="locations" placeholder="Deixe vazio para qualquer localização"></label>
-          <label>Senioridades<input name="seniorities" placeholder="JUNIOR, PLENO, SENIOR; vazio = todas"></label>
-          <label>Modalidades (nenhuma = todas)<select name="workModes" multiple size="3"><option value="REMOTE">Remoto</option><option value="HYBRID">Híbrido</option><option value="ONSITE">Presencial</option></select><span class="hint">Use Ctrl/Cmd para selecionar mais de uma.</span></label>
-          <label>Compatibilidade mínima (%)<input name="minimumScore" type="number" min="0" max="100" value="60" required></label>
-        </div><p class="hint">Dentro de cada campo, basta uma das opções corresponder. Todos os campos de filtro preenchidos precisam ser atendidos. Áreas excluídas têm prioridade. As alterações valem para os próximos ciclos de busca.</p><label class="checkbox"><input type="checkbox" name="automaticApplications"> Autorizar envio automático quando a plataforma permitir</label><p class="hint">Os conectores atuais coletam vagas e não enviam candidaturas. Essa autorização, sozinha, não habilita envios.</p></div>
-        <datalist id="role-suggestions"><option value="Analista de dados"></option><option value="Assistente administrativo"></option><option value="Backend"></option><option value="Designer"></option><option value="Enfermeiro"></option><option value="Frontend"></option><option value="Vendedor"></option></datalist>
-        <datalist id="keyword-suggestions"><option value="Atendimento"></option><option value="Excel"></option><option value="Inglês"></option><option value="Java"></option><option value="Photoshop"></option><option value="Python"></option><option value="SQL"></option></datalist>
+        <fieldset class="panel form-section">
+          <legend class="panel-legend"><span aria-hidden="true">01</span> Informações pessoais</legend>
+          <p class="section-description">Como você quer se apresentar nas candidaturas.</p>
+          <div class="form-grid">
+            <label for="candidate-name"><span>Nome completo <span class="required-mark" aria-hidden="true">*</span></span><input id="candidate-name" name="name" required maxlength="150" autocomplete="name" placeholder="Seu nome completo"></label>
+            <label for="candidate-email"><span>E-mail <span class="required-mark" aria-hidden="true">*</span></span><input id="candidate-email" name="email" type="email" required maxlength="254" autocomplete="email" placeholder="voce@exemplo.com"></label>
+            <label for="candidate-phone"><span>Telefone <span class="required-mark" aria-hidden="true">*</span></span><input id="candidate-phone" name="phone" type="tel" inputmode="tel" required maxlength="40" autocomplete="tel" placeholder="DDD e número de telefone"></label>
+            <label for="candidate-city"><span>Cidade <span class="required-mark" aria-hidden="true">*</span></span><input id="candidate-city" name="city" required maxlength="150" autocomplete="address-level2" placeholder="Cidade onde você mora"></label>
+          </div>
+        </fieldset>
+        <fieldset class="panel form-section">
+          <legend class="panel-legend"><span aria-hidden="true">02</span> Perfil profissional</legend>
+          <p class="section-description" id="professional-help">Separe habilidades e qualidades por vírgula. Nas demais listas, use uma linha por item.</p>
+          <div class="form-grid">
+            <label class="full" for="candidate-education"><span>Formação <span class="required-mark" aria-hidden="true">*</span></span><textarea id="candidate-education" name="education" required maxlength="2000" rows="2" placeholder="Curso, instituição e situação atual"></textarea></label>
+            <label for="candidate-skills">Habilidades<input id="candidate-skills" name="skills" placeholder="Ex.: Excel, Java, Photoshop" maxlength="10000" aria-describedby="professional-help"></label>
+            <label for="candidate-qualities">Qualidades<input id="candidate-qualities" name="qualities" placeholder="Ex.: comunicação, organização" maxlength="10000" aria-describedby="professional-help"></label>
+            <label for="candidate-experiences">Experiências<textarea id="candidate-experiences" name="experiences" rows="4" placeholder="Uma experiência por linha" aria-describedby="professional-help"></textarea></label>
+            <label for="candidate-projects">Projetos<textarea id="candidate-projects" name="projects" rows="4" placeholder="Um projeto por linha" aria-describedby="professional-help"></textarea></label>
+            <label class="full" for="candidate-certifications">Certificações<textarea id="candidate-certifications" name="certifications" rows="2" placeholder="Uma certificação por linha" aria-describedby="professional-help"></textarea></label>
+          </div>
+        </fieldset>
+        <fieldset class="panel form-section">
+          <legend class="panel-legend"><span aria-hidden="true">03</span> Que vagas você procura?</legend>
+          <p class="section-description">Clique em um campo para abrir as opções e marque quantas desejar.</p>
+          <div class="form-grid">
+          <div class="field">
+            <label id="desiredRoles-label" for="desiredRoles">Cargos ou tipos de vaga desejados</label>
+            <select id="desiredRoles" name="desiredRoles" multiple data-checkbox-select data-custom="true" data-max-items="50" data-option-length="100" data-placeholder="Selecionar cargos" aria-describedby="desiredRoles-help">
+                <option value="Analista de dados">Analista de dados</option>
+                <option value="Assistente administrativo">Assistente administrativo</option>
+                <option value="Backend">Backend</option>
+                <option value="Designer">Designer</option>
+                <option value="Enfermeiro">Enfermeiro</option>
+                <option value="Frontend">Frontend</option>
+                <option value="Fullstack">Fullstack</option>
+                <option value="Vendedor">Vendedor</option>
+            </select>
+            <p id="desiredRoles-help" class="hint">Marque os cargos desejados ou adicione outro. A comparação usa o título da vaga.</p>
+          </div>
+          <div class="field">
+            <label id="desiredKeywords-label" for="desiredKeywords">Conhecimentos ou palavras-chave da vaga</label>
+            <select id="desiredKeywords" name="desiredKeywords" multiple data-checkbox-select data-custom="true" data-max-items="50" data-option-length="100" data-placeholder="Selecionar palavras-chave" aria-describedby="desiredKeywords-help">
+                <option value="Atendimento">Atendimento</option>
+                <option value="Excel">Excel</option>
+                <option value="Inglês">Inglês</option>
+                <option value="Java">Java</option>
+                <option value="JavaScript">JavaScript</option>
+                <option value="Photoshop">Photoshop</option>
+                <option value="Python">Python</option>
+                <option value="SQL">SQL</option>
+            </select>
+            <p id="desiredKeywords-help" class="hint">Essas opções filtram as vagas. Suas habilidades reais continuam no perfil profissional.</p>
+          </div>
+          <div class="field">
+            <label id="interestAreas-label" for="interestAreas">Áreas de interesse</label>
+            <select id="interestAreas" name="interestAreas" multiple data-checkbox-select data-custom="true" data-max-items="50" data-option-length="100" data-placeholder="Selecionar áreas" aria-describedby="interestAreas-help">
+                <option value="Administrativo">Administrativo</option>
+                <option value="Backend">Backend</option>
+                <option value="Design">Design</option>
+                <option value="Educação">Educação</option>
+                <option value="Financeiro">Financeiro</option>
+                <option value="Frontend">Frontend</option>
+                <option value="Marketing">Marketing</option>
+                <option value="Saúde">Saúde</option>
+                <option value="Vendas">Vendas</option>
+            </select>
+            <p id="interestAreas-help" class="hint">Deixe sem seleção para aceitar qualquer área.</p>
+          </div>
+          <div class="field">
+            <label id="excludedAreas-label" for="excludedAreas">Áreas ou tipos de vaga excluídos</label>
+            <select id="excludedAreas" name="excludedAreas" multiple data-checkbox-select data-custom="true" data-max-items="50" data-option-length="100" data-placeholder="Selecionar exclusões" aria-describedby="excludedAreas-help">
+                <option value="Comercial">Comercial</option>
+                <option value="QA">QA</option>
+                <option value="Telemarketing">Telemarketing</option>
+            </select>
+            <p id="excludedAreas-help" class="hint">Vagas dessas áreas são descartadas antes da pontuação.</p>
+          </div>
+          <div class="field">
+            <label id="locations-label" for="locations">Localizações</label>
+            <select id="locations" name="locations" multiple data-checkbox-select data-custom="true" data-max-items="50" data-option-length="100" data-placeholder="Selecionar localizações" aria-describedby="locations-help">
+                <option value="Brasil">Brasil</option>
+                <option value="São Paulo">São Paulo</option>
+                <option value="Rio de Janeiro">Rio de Janeiro</option>
+                <option value="Belo Horizonte">Belo Horizonte</option>
+                <option value="Curitiba">Curitiba</option>
+                <option value="Portugal">Portugal</option>
+            </select>
+            <p id="locations-help" class="hint">Adicione cidades ou países. Sem seleção, qualquer localização é aceita.</p>
+          </div>
+          <div class="field">
+            <label id="seniorities-label" for="seniorities">Senioridades</label>
+            <select id="seniorities" name="seniorities" multiple data-checkbox-select data-custom="true" data-max-items="10" data-option-length="50" data-placeholder="Selecionar senioridades" aria-describedby="seniorities-help">
+                <option value="ESTAGIO">Estágio</option>
+                <option value="JUNIOR">Júnior</option>
+                <option value="PLENO">Pleno</option>
+                <option value="SENIOR">Sênior</option>
+                <option value="LEAD">Liderança</option>
+            </select>
+            <p id="seniorities-help" class="hint">Sem seleção, aceita todos os níveis. Você também pode adicionar o termo utilizado pela fonte.</p>
+          </div>
+          <div class="field">
+            <label id="workModes-label" for="workModes">Modalidades</label>
+            <select id="workModes" name="workModes" multiple data-checkbox-select data-custom="false" data-max-items="3" data-option-length="50" data-placeholder="Selecionar modalidades" aria-describedby="workModes-help">
+                <option value="REMOTE">Remoto</option>
+                <option value="HYBRID">Híbrido</option>
+                <option value="ONSITE">Presencial</option>
+            </select>
+            <p id="workModes-help" class="hint">Marque uma ou mais modalidades. Sem seleção, aceita todas.</p>
+          </div>
+            <label for="minimum-score"><span>Compatibilidade mínima (%) <span class="required-mark" aria-hidden="true">*</span></span><input id="minimum-score" name="minimumScore" type="number" min="0" max="100" value="60" required aria-describedby="minimum-score-help"><span id="minimum-score-help" class="field-note">Pontuação mínima para selecionar uma oportunidade.</span></label>
+          </div>
+          <p class="hint">Dentro de cada campo, basta uma das opções corresponder. Todos os filtros preenchidos precisam ser atendidos. As alterações valem para os próximos ciclos de busca.</p>
+          <label class="checkbox" for="automatic-applications"><input id="automatic-applications" type="checkbox" name="automaticApplications" aria-describedby="automatic-applications-help"><span>Autorizar envio automático quando a plataforma permitir</span></label>
+          <p id="automatic-applications-help" class="hint">Os conectores atuais coletam vagas e não enviam candidaturas. Essa autorização, sozinha, não habilita envios.</p>
+        </fieldset>
         <div class="form-actions"><button type="button" class="button secondary" id="new-candidate">Novo candidato</button><button type="submit" class="button primary">Salvar perfil ↗</button></div>
       </form>
     </section>
-    <section id="view-applications" class="view" hidden>
-      <div class="page-heading"><div><p class="eyebrow">ACOMPANHE CADA PASSO</p><h1>Candidaturas</h1><p>Revise o currículo, envie na plataforma e registre o andamento.</p></div></div>
+    <section id="view-applications" aria-labelledby="applications-heading" class="view" hidden>
+      <div class="page-heading"><div><p class="eyebrow">ACOMPANHE CADA PASSO</p><h1 id="applications-heading">Candidaturas</h1><p>Revise o currículo, envie na plataforma e registre o andamento.</p></div></div>
       <div id="application-list"></div>
     </section>
-    <section id="view-robot" class="view" hidden>
-      <div class="page-heading"><div><p class="eyebrow">NO SEU RITMO</p><h1>Meu robô</h1><p>Configure a origem das vagas e a frequência da busca.</p></div></div>
+    <section id="view-robot" aria-labelledby="robot-heading" class="view" hidden>
+      <div class="page-heading"><div><p class="eyebrow">NO SEU RITMO</p><h1 id="robot-heading">Meu robô</h1><p>Configure a origem das vagas e a frequência da busca.</p></div></div>
       <div class="panel"><h2>Vagas que o robô deve procurar</h2><p id="robot-search-summary" class="explanation">Cadastre seu perfil para definir as vagas desejadas.</p><a class="button secondary" href="#profile">Escolher tipos de vaga ↗</a></div>
       <div class="panel robot-panel"><div class="robot-status"><span class="robot-icon">↗</span><div><h2 id="robot-state">Pausado</h2><p id="robot-description">Pronto para a próxima busca.</p></div></div>
       <form id="robot-form" class="form-grid"><label>Fonte das vagas<select id="robot-source"><option value="demo">Demonstração · 4 vagas fictícias</option><option value="arbeitnow">Arbeitnow · vagas públicas, foco Europa</option><option value="manual">Vagas importadas pela API</option></select></label><label>Intervalo entre buscas (minutos)<input id="robot-interval" type="number" min="5" max="1440" value="60" required></label><div class="full"><button type="submit" class="button secondary">Salvar configuração</button></div></form>
@@ -92,6 +184,5 @@
     <footer>JOBHUNTER <span>·</span> Construindo seu próximo passo <span class="footer-right">Workspace local · v0.1</span></footer>
   </main>
 </div>
-<dialog id="detail-dialog"><div class="dialog-heading"><h2 id="dialog-title">Detalhes</h2><button class="icon-button" id="close-dialog" aria-label="Fechar">×</button></div><div id="dialog-body"></div></dialog>
+<dialog id="detail-dialog" aria-labelledby="dialog-title"><div class="dialog-heading"><h2 id="dialog-title">Detalhes</h2><button class="icon-button" id="close-dialog" aria-label="Fechar">×</button></div><div id="dialog-body"></div></dialog>
 </body></html>
-

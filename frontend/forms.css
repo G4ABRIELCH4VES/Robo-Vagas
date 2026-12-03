@@ -1,0 +1,153 @@
+/* Form layout and checkbox menus share the existing JobHunter palette. */
+:root { --focus-ring: #51836c; --form-border: #ced9c8; }
+html { scroll-padding-top: 130px; }
+body { line-height: 1.5; }
+.skip-link {
+  position: fixed; top: 12px; left: 12px; z-index: 100;
+  transform: translateY(-160%); background: #fff; color: var(--ink);
+  padding: 12px 18px; border: 2px solid var(--teal); border-radius: 8px;
+}
+.skip-link:focus { transform: translateY(0); }
+main:focus { outline: none; }
+:where(button, a, input, textarea, select, summary):focus-visible {
+  outline: 3px solid var(--focus-ring); outline-offset: 3px;
+}
+main, .workspace, .view, .form-grid > *, .topbar > * { min-width: 0; }
+.page-heading > div, .app-info, .card-top > div { min-width: 0; }
+h1 { font-size: clamp(24px, 2.3vw, 32px); line-height: 1.25; }
+h2 { line-height: 1.4; }
+.page-heading p:not(.eyebrow), .section-heading p, .explanation { font-size: 13px; }
+.button { min-height: 44px; padding: 11px 17px; font-size: 13px; white-space: normal; }
+.topbar select { min-height: 44px; font-size: 13px; text-overflow: ellipsis; }
+.company-name, .application-card h3, .job-card h3, .explanation { overflow-wrap: anywhere; }
+.company-name { font-size: 12px; }
+.job-meta, .tag, .card-bottom > small, .card-bottom button { font-size: 11px; }
+.metrics article > span { font-size: 12px; }
+.metrics small { font-size: 11px; }
+.metrics strong { overflow-wrap: anywhere; }
+.form-section {
+  min-inline-size: 0; margin: 0 0 22px; padding: clamp(20px, 2.4vw, 30px);
+}
+.panel-legend {
+  float: left; display: flex; align-items: center; gap: 12px;
+  width: 100%; padding: 0; margin: 0 0 10px;
+  color: var(--ink); font: 700 18px/1.4 Manrope, sans-serif;
+}
+.panel-legend > span {
+  display: grid; place-items: center; flex: 0 0 36px; height: 36px;
+  background: #eef3e7; border-radius: 9px; color: #607b4d; font: 600 12px 'DM Sans', sans-serif;
+}
+.section-description { clear: both; font-size: 13px; color: #66745f; margin: 0 0 24px; }
+.form-grid { gap: 24px; align-items: start; }
+label, .field > label { font-size: 14px; color: #4d6048; font-weight: 500; }
+.field > label { display: block; margin-bottom: 8px; }
+input, textarea, select {
+  min-height: 46px; border-color: var(--form-border);
+  font-size: 16px; line-height: 1.5; padding: 11px 13px; border-radius: 8px;
+}
+input::placeholder, textarea::placeholder { font-size: 13px; color: #7c8974; }
+textarea { min-height: 90px; }
+.hint, .field-help { font-size: 12px; line-height: 1.7; color: #6e7d64; margin: 9px 0 0; }
+.required-note { color: #6e7d64; font-size: 12px; margin: -10px 0 22px; }
+.required-mark { color: #9a503c; }
+.field-note { font-size: 12px; font-weight: 400; color: #6e7d64; }
+.checkbox { align-items: flex-start; gap: 12px; font-size: 13px; line-height: 1.6; }
+.checkbox input { flex: 0 0 20px; width: 20px; height: 20px; min-height: 20px; margin-top: 1px; }
+.form-actions { position: sticky; bottom: 0; z-index: 5; padding: 16px 0; background: var(--bg); }
+#message { scroll-margin-top: 140px; font-size: 14px; overflow-wrap: anywhere; }
+.checkbox-select { position: relative; min-width: 0; }
+.checkbox-select__trigger {
+  display: flex; align-items: center; gap: 8px; width: 100%; min-height: 48px;
+  padding: 11px 13px; border: 1px solid var(--form-border); border-radius: 8px;
+  background: #fcfdf9; color: #718067; cursor: pointer; list-style: none;
+}
+.checkbox-select__trigger::-webkit-details-marker { display: none; }
+.checkbox-select[open] > summary { border-color: var(--teal); box-shadow: 0 0 0 3px #267a6712; }
+.checkbox-select.has-selection > summary { color: #284c38; }
+.checkbox-select__value { min-width: 0; flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 14px; }
+.checkbox-select__count { flex: 0 0 auto; min-width: 23px; padding: 1px 6px; border-radius: 5px; background: #e4edda; color: #456b35; font-size: 12px; text-align: center; }
+.checkbox-select__arrow { flex: 0 0 auto; font-size: 20px; line-height: 20px; transition: transform .15s; }
+.checkbox-select[open] .checkbox-select__arrow { transform: rotate(180deg); }
+.checkbox-select__panel {
+  position: absolute; z-index: 30; inset-inline: 0; top: calc(100% + 8px);
+  display: flex; flex-direction: column;
+  max-height: min(440px, var(--checkbox-menu-space, 65dvh)); overflow: hidden; overscroll-behavior: contain;
+  padding: 12px; border: 1px solid #d3dec9; border-radius: 12px;
+  background: #fff; box-shadow: 0 15px 45px #183b3024;
+}
+.checkbox-select[data-placement="above"] .checkbox-select__panel { top: auto; bottom: calc(100% + 8px); }
+.checkbox-select[data-placement="sheet"] .checkbox-select__panel { position: fixed; inset-inline: 12px; top: var(--checkbox-menu-top, 12px); bottom: auto; z-index: 40; }
+.checkbox-select__search { margin-bottom: 8px; background: #f6f8f2; min-width: 0; flex-shrink: 0; }
+.checkbox-select__options { border: 0; margin: 0; padding: 0; min-inline-size: 0; min-height: 44px; max-height: 205px; overflow: auto; flex: 1 1 auto; overscroll-behavior: contain; }
+.checkbox-select__list { padding: 2px; }
+.checkbox-select__option {
+  display: flex; flex-direction: row; align-items: center; gap: 11px;
+  min-height: 44px; padding: 9px 8px; border-radius: 6px; cursor: pointer;
+  color: #3e5237; font-size: 14px; font-weight: 400;
+}
+.checkbox-select__option:hover, .checkbox-select__option:focus-within { background: #f0f5e9; }
+.checkbox-select__option:has(input:checked) { background: #edf4e5; color: #284e32; }
+.checkbox-select__option input { width: 19px; height: 19px; min-height: 19px; margin: 0; padding: 0; flex: 0 0 19px; accent-color: var(--teal); }
+.checkbox-select__option span { overflow-wrap: anywhere; min-width: 0; }
+.checkbox-select__empty, .checkbox-select__feedback { font-size: 12px; padding: 8px; margin: 0; color: #707f67; }
+.checkbox-select__feedback { color: #9a503c; }
+.checkbox-select__custom { display: flex; flex-shrink: 0; gap: 8px; border-top: 1px solid var(--line); margin-top: 8px; padding-top: 10px; }
+.checkbox-select__custom input { min-width: 0; flex: 1; font-size: 14px; }
+.checkbox-select__custom button, .checkbox-select__actions button {
+  min-height: 44px; padding: 8px 10px; border-radius: 6px; border: 0; font-size: 12px; font-weight: 600;
+}
+.checkbox-select__add { background: #edf3e5; color: #466b35; flex-shrink: 0; }
+.checkbox-select__actions { display: flex; flex-shrink: 0; align-items: center; justify-content: space-between; gap: 8px; border-top: 1px solid var(--line); margin-top: 10px; padding-top: 8px; }
+.checkbox-select__clear { color: #63735b; background: transparent; }
+.checkbox-select__done { color: #fff; background: #286b56; }
+.robot-actions { gap: 12px; }
+dialog { padding: clamp(20px, 4vw, 30px); }
+.icon-button { min-width: 44px; min-height: 44px; }
+.app-actions .button { min-height: 44px; font-size: 12px; }
+@media (max-width: 1100px) {
+  .metrics { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .page-heading { align-items: flex-start; }
+}
+@media (max-width: 800px) {
+  .sidebar { padding-top: 12px; }
+  nav a { min-height: 58px; font-size: 10px; gap: 5px; }
+  nav a > span:first-child { font-size: 18px; }
+  main { padding-inline: 18px; }
+  .topbar { min-height: 64px; height: auto; padding: 9px 18px; gap: 10px; flex-wrap: wrap; }
+  .topbar-right { margin-left: auto; min-width: 0; }
+  .topbar select { width: 100%; max-width: 180px; font-size: 13px; }
+  .page-heading { flex-wrap: wrap; gap: 16px; }
+  .page-heading > .button { margin: 0; padding: 11px 16px; font-size: 13px; }
+  .hero { min-height: 290px; }
+  .hero h2 { font-size: clamp(27px, 6vw, 34px); }
+  .metrics article { min-width: 0; padding: 16px; }
+  .metrics small { font-size: 11px; }
+  .section-heading { align-items: flex-start; flex-wrap: wrap; }
+  .section-heading .text-link { min-height: 30px; font-size: 12px; }
+  .bottom-note p { font-size: 12px; }
+  .form-grid { gap: 22px; }
+  .app-actions { width: 100%; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .app-actions > * { min-width: 0; }
+  .checkbox-select__custom input { font-size: 16px; }
+  .robot-actions { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .footer-right { display: none; }
+}
+@media (max-width: 420px) {
+  main { padding-inline: 12px; }
+  .topbar > div:first-child { font-size: 11px; }
+  .topbar-right { width: 100%; justify-content: space-between; }
+  .topbar select { max-width: none; }
+  .hero { padding: 24px 20px; }
+  .hero h2 { font-size: 27px; letter-spacing: -.8px; }
+  .metrics { gap: 10px; }
+  .metrics article { padding: 13px; }
+  .metrics article > span { font-size: 11px; }
+  .metrics .state-value { font-size: 19px; }
+  .form-section { padding: 20px 16px; }
+  .panel-legend { font-size: 17px; gap: 10px; }
+  .form-actions { gap: 8px; padding-bottom: max(14px, env(safe-area-inset-bottom)); }
+  .form-actions .button { flex: 1; min-width: 0; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .checkbox-select__arrow { transition: none; }
+}

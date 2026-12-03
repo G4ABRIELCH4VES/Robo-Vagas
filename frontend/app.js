@@ -1,3 +1,6 @@
+import { initCheckboxSelects, setCheckboxValues, resetCheckboxSelects, closeCheckboxSelects } from './multiselect.js';
+
+initCheckboxSelects();
 const $ = (selector) => document.querySelector(selector);
 const state = { candidateId: localStorage.getItem('jobhunter.candidate') || '', candidates: [], analyses: [], applications: [], robot: null };
 const labels = { overview:'Visão geral', opportunities:'Oportunidades', applications:'Candidaturas', profile:'Meu perfil', robot:'Meu robô' };
@@ -31,14 +34,25 @@ async function action(button, task) {
   finally { if(button) button.disabled=false; }
 }
 function route() {
+  closeCheckboxSelects();
   const view=location.hash.slice(1) || 'overview';
   const selected=Object.hasOwn(labels,view) ? view : 'overview';
   document.querySelectorAll('.view').forEach(el => el.hidden=el.id!=='view-'+selected);
-  document.querySelectorAll('[data-view]').forEach(el => el.classList.toggle('active',el.dataset.view===selected));
+  document.querySelectorAll('[data-view]').forEach(el => {
+    const active=el.dataset.view===selected;
+    el.classList.toggle('active',active);
+    if(active) el.setAttribute('aria-current','page');
+    else el.removeAttribute('aria-current');
+  });
   $('#page-label').textContent=labels[selected];
+  document.title=labels[selected]+' · JobHunter';
   if(selected==='robot') renderRobot(true);
 }
 window.addEventListener('hashchange',route);
+$('.skip-link').addEventListener('click',event=>{
+  event.preventDefault();
+  $('#main-content').focus();
+});
 function empty(title, description, link='#profile', linkLabel='Configurar meu perfil') {
   return '<div class="empty"><div class="empty-icon">↗</div><h3>'+esc(title)+'</h3><p>'+esc(description)+'</p><a class="button secondary" href="'+link+'">'+esc(linkLabel)+'</a></div>';
 }
@@ -81,13 +95,14 @@ function render() {
 }
 function fillProfile(c) {
   const form=$('#profile-form'); form.reset();
+  resetCheckboxSelects(form);
   if(!c) return;
   const values={...c,...c.profile,...c.preferences};
   for(const [key,value] of Object.entries(values)) {
     const input=form.elements.namedItem(key);
     if(!input) continue;
     if(input.type==='checkbox') input.checked=Boolean(value);
-    else if(input.multiple) Array.from(input.options).forEach(option=>option.selected=value.includes(option.value));
+    else if(input.multiple) setCheckboxValues(input,value);
     else if(Array.isArray(value)) input.value=value.join(['experiences','projects','certifications'].includes(key)?'\n':', ');
     else input.value=value ?? '';
   }
@@ -122,7 +137,7 @@ $('#profile-form').addEventListener('submit',event=>{
     const form=new FormData(event.currentTarget);
     const payload={name:form.get('name'),email:form.get('email'),phone:form.get('phone'),city:form.get('city'),
       profile:{education:form.get('education'),skills:csv(form.get('skills')),qualities:csv(form.get('qualities')),experiences:lines(form.get('experiences')),projects:lines(form.get('projects')),certifications:lines(form.get('certifications'))},
-      preferences:{desiredRoles:csv(form.get('desiredRoles')),desiredKeywords:csv(form.get('desiredKeywords')),interestAreas:csv(form.get('interestAreas')),excludedAreas:csv(form.get('excludedAreas')),locations:csv(form.get('locations')),workModes:form.getAll('workModes'),seniorities:csv(form.get('seniorities')),minimumScore:Number(form.get('minimumScore')),automaticApplications:form.get('automaticApplications')==='on'}};
+      preferences:{desiredRoles:form.getAll('desiredRoles'),desiredKeywords:form.getAll('desiredKeywords'),interestAreas:form.getAll('interestAreas'),excludedAreas:form.getAll('excludedAreas'),locations:form.getAll('locations'),workModes:form.getAll('workModes'),seniorities:form.getAll('seniorities'),minimumScore:Number(form.get('minimumScore')),automaticApplications:form.get('automaticApplications')==='on'}};
     const candidate=await api('/api/candidates'+(state.candidateId?'/'+state.candidateId:''),{method:state.candidateId?'PUT':'POST',body:JSON.stringify(payload)});
     state.candidateId=candidate.id;await loadCandidates();await refresh();renderRobot(true);message('Perfil salvo. Você já pode configurar e executar sua busca.');
   });

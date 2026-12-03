@@ -13,6 +13,8 @@ docker compose up -d --build --wait --wait-timeout 180
 
 Acesse **http://localhost:8080**. Em **Meu perfil**, cadastre suas informações ou use **Preencher exemplo** e **Salvar perfil**. Em **Meu robô**, configure a fonte e execute um ciclo ou inicie a busca periódica. O exemplo é identificado como fictício; as vagas demonstrativas não recebem envios.
 
+Nos filtros de vagas, clique em **Selecionar** para abrir o menu com checkboxes. Você pode marcar várias opções, pesquisar na lista, limpar a seleção ou adicionar uma opção personalizada nos campos livres. **Concluir** fecha o menu; **Salvar perfil** grava as escolhas. Os menus também funcionam com Tab, Espaço e Escape.
+
 ```bash
 docker compose ps
 docker compose logs -f automation-service
