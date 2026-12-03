@@ -58,6 +58,14 @@ Cada microsserviço possui aplicação Spring, processo, banco, migrações e im
 
 Veja [arquitetura e decisões](docs/architecture.md), [requisitos dos diagramas](docs/requirements.md) e [exemplos da API](docs/api.md).
 
+## CI/CD
+
+A esteira do GitHub Actions executa a suíte Java com PostgreSQL real, valida frontend e Compose, constrói o ambiente Docker e verifica o fluxo completo pelo smoke. Os relatórios e logs ficam disponíveis como artefatos da execução.
+
+Em pull requests, a esteira valida as alterações. Após um push aprovado na `main`, publica as quatro imagens testadas no GitHub Container Registry, com tags do commit e `latest`. O arquivo `compose.registry.yml` permite instalar uma versão publicada sem compilar localmente. Deploy automático em servidor depende da definição do destino de hospedagem.
+
+Veja [etapas, imagens, instalação e retorno de versões](docs/ci-cd.md).
+
 ## Verificar
 
 Para compilar e testar fora dos containers, use **JDK 21**. O wrapper baixa o Maven; os testes de integração usam PostgreSQL real via Testcontainers e exigem Docker disponível.

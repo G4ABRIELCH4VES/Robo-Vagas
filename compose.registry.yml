@@ -1,0 +1,12 @@
+# Use together with compose.yml and --no-build.
+# IMAGE_PREFIX example: ghcr.io/g4abrielch4ves/robo-vagas
+services:
+  profile-service:
+    image: ${IMAGE_PREFIX:?Informe o prefixo das imagens}/profile-service:${IMAGE_TAG:?Informe a tag do commit}
+  job-service:
+    image: ${IMAGE_PREFIX:?Informe o prefixo das imagens}/job-service:${IMAGE_TAG:?Informe a tag do commit}
+  automation-service:
+    image: ${IMAGE_PREFIX:?Informe o prefixo das imagens}/automation-service:${IMAGE_TAG:?Informe a tag do commit}
+  frontend:
+    image: ${IMAGE_PREFIX:?Informe o prefixo das imagens}/frontend:${IMAGE_TAG:?Informe a tag do commit}
+
