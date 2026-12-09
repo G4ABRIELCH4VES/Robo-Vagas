@@ -1,8 +1,10 @@
 import { initCheckboxSelects, setCheckboxValues, resetCheckboxSelects, closeCheckboxSelects } from './multiselect.js';
+import { ProfileWizard } from './profile-wizard.js';
 
 initCheckboxSelects();
 const $ = (selector) => document.querySelector(selector);
-const state = { candidateId: localStorage.getItem('jobhunter.candidate') || '', candidates: [], analyses: [], applications: [], robot: null };
+const state = { candidateId: localStorage.getItem('jobhunter.candidate') || '', candidates: [], analyses: [], applications: [], robot: null, view:'overview', loading:true, saving:false, robotBusy:false, searching:false };
+const profileWizard = new ProfileWizard($('#profile-form'));
 const labels = { overview:'Visão geral', opportunities:'Oportunidades', applications:'Candidaturas', profile:'Meu perfil', robot:'Meu robô' };
 const statusLabels = { AWAITING_ACTION:'Aguardando sua ação', SENT:'Enviada', INTERVIEW:'Em entrevista', REJECTED:'Não selecionada', HIRED:'Contratado', WITHDRAWN:'Retirada' };
 const robotLabels = { PAUSED:'Pausado', RUNNING:'Em busca', STOPPED:'Encerrado' };
@@ -19,7 +21,9 @@ async function api(path, options={}) {
   catch { throw new Error('Não foi possível conectar aos serviços. Verifique se o Docker está em execução.'); }
   if (!response.ok) {
     const body = await response.json().catch(() => ({}));
-    throw new Error((body.detail || 'Não foi possível concluir a operação.') + (body.errors ? ' '+body.errors.join('; ') : ''));
+    const error=new Error((body.detail || 'Não foi possível concluir a operação.') + (body.errors ? ' '+body.errors.join('; ') : ''));
+    error.status=response.status;
+    throw error;
   }
   return response.status===204 ? null : response.json();
 }
@@ -31,12 +35,20 @@ async function action(button, task) {
   if(button?.disabled) return;
   if(button) button.disabled=true;
   try { await task(); } catch(error) { message(error.message,true); }
-  finally { if(button) button.disabled=false; }
+  finally { if(button) button.disabled=false; syncControls(); }
 }
-function route() {
+async function route() {
   closeCheckboxSelects();
   const view=location.hash.slice(1) || 'overview';
   const selected=Object.hasOwn(labels,view) ? view : 'overview';
+  if(state.saving && selected!=='profile') { history.replaceState(null,'','#profile'); return; }
+  if(state.view==='profile' && selected!=='profile' && profileWizard.dirty) {
+    if(!await profileWizard.confirmDiscard()) { history.replaceState(null,'','#profile'); return; }
+    fillProfile(state.candidates.find(c=>c.id===state.candidateId));
+    if(selected!==(location.hash.slice(1)||'overview')) return;
+  }
+  const changed=state.view!==selected;
+  state.view=selected;
   document.querySelectorAll('.view').forEach(el => el.hidden=el.id!=='view-'+selected);
   document.querySelectorAll('[data-view]').forEach(el => {
     const active=el.dataset.view===selected;
@@ -47,6 +59,11 @@ function route() {
   $('#page-label').textContent=labels[selected];
   document.title=labels[selected]+' · JobHunter';
   if(selected==='robot') renderRobot(true);
+  if(changed) {
+    const heading=$('#view-'+selected+' h1');
+    heading.tabIndex=-1; heading.focus({preventScroll:true});
+    window.scrollTo(0,0);
+  }
 }
 window.addEventListener('hashchange',route);
 $('.skip-link').addEventListener('click',event=>{
@@ -63,11 +80,15 @@ function jobCard(a) {
 function renderJobs() {
   const selected=state.analyses.filter(a=>a.decision==='SELECTED');
   $('#selected-count').textContent=selected.length;
-  $('#overview-jobs').innerHTML=selected.length ? selected.slice(0,4).map(jobCard).join('') : empty('Seu próximo passo começa pelo perfil','Cadastre seu perfil e execute uma busca para encontrar oportunidades.');
+  $('#overview-jobs').innerHTML=selected.length ? selected.slice(0,4).map(jobCard).join('') : !state.candidateId
+    ? empty('Seu próximo passo começa pelo perfil','Cadastre seu perfil e execute uma busca para encontrar oportunidades.')
+    : state.robot?.lastRun
+      ? empty('Nenhuma vaga selecionada','Consulte as análises descartadas em Oportunidades ou ajuste suas preferências para uma nova busca.','#opportunities','Ver análises')
+      : empty('Seu perfil está pronto para a busca','Escolha uma fonte para encontrar as primeiras oportunidades.','#robot','Fazer primeira busca');
   const query=$('#job-search').value.toLocaleLowerCase('pt-BR');
   const decision=$('#decision-filter').value;
   const filtered=state.analyses.filter(a=>(decision==='ALL'||a.decision===decision) && (a.job.title+' '+a.job.company).toLocaleLowerCase('pt-BR').includes(query));
-  $('#all-jobs').innerHTML=filtered.length ? filtered.map(jobCard).join('') : empty('Nenhuma oportunidade por aqui ainda','Execute uma busca ou ajuste os filtros para ver outras análises.','#robot','Configurar busca');
+  $('#all-jobs').innerHTML=filtered.length ? filtered.map(jobCard).join('') : empty('Nenhuma oportunidade neste filtro',state.analyses.length?'Limpe o texto de busca ou escolha “Todas as análises” em Decisão para consultar também as vagas descartadas.':'Execute uma busca para encontrar as primeiras oportunidades.','#robot','Configurar busca');
 }
 function renderApplications() {
   $('#nav-count').textContent=state.applications.length;
@@ -84,6 +105,41 @@ function renderRobot(config=false) {
   $('#robot-state').textContent=robotLabels[r?.state] || 'Pausado';
   $('#robot-description').textContent=r?.lastError || (r?.state==='RUNNING' ? 'Próximo ciclo: '+date(r.nextRun) : 'Última busca: '+date(r?.lastRun));
   if(config && r) { $('#robot-source').value=r.source; $('#robot-interval').value=r.intervalMinutes; }
+  renderSourceHelp();
+}
+function renderSourceHelp() {
+  const source=$('#robot-source').value;
+  $('#source-help').textContent={demo:'Quatro vagas fictícias para conhecer o funcionamento. Nenhuma candidatura será enviada.',arbeitnow:'Vagas reais, principalmente na Europa. A fonte pode não informar senioridade ou modalidade híbrida. Confira a disponibilidade na origem.',manual:'Analisa as vagas que já foram importadas pela API. Não realiza coleta externa.'}[source];
+}
+function renderGuidance() {
+  const hasProfile=Boolean(state.candidateId), searched=Boolean(state.robot?.lastRun), hasResults=state.analyses.some(a=>a.decision==='SELECTED');
+  const next=!hasProfile?{href:'#profile',label:'Criar meu perfil →',description:'Comece pelo seu perfil. Vamos orientar você em três etapas.'}:!searched?{href:'#robot',label:'Fazer primeira busca →',description:'Seu perfil está salvo. Agora escolha uma fonte e faça a primeira busca.'}:{href:'#opportunities',label:'Ver oportunidades →',description:hasResults?'Sua busca já tem resultados. Revise as vagas e os currículos preparados.':'Sua busca foi executada. Consulte as análises ou ajuste os filtros para ampliar as oportunidades.'};
+  for(const selector of ['#overview-primary-action','#getting-started-action']) { $(selector).href=next.href; $(selector).textContent=next.label; }
+  $('#getting-started-description').textContent=next.description;
+  $('#robot-next-step p').textContent=!hasProfile?'Cadastre e salve seu perfil antes de buscar vagas. Use o botão “Escolher tipos de vaga” acima.':searched?'Para uma nova busca, confira a fonte e clique em salvar e buscar vagas.':'Escolha uma fonte abaixo. Para conhecer o funcionamento, use as vagas de exemplo.';
+  for(const [id,done] of [['guide-profile',hasProfile],['guide-search',searched],['guide-results',state.applications.length>0]]) $('#'+id).classList.toggle('is-complete',done);
+}
+function syncControls() {
+  const busy=state.loading||state.saving||state.robotBusy;
+  $('#candidate-select').disabled=busy;
+  $('#new-candidate').disabled=busy;
+  $('#new-candidate').hidden=!state.candidateId;
+  $('#fill-demo').disabled=busy;
+  profileWizard.setBusy(state.saving||state.loading);
+  $('#profile-save').disabled=busy;
+  $('#robot-form').inert=busy||!state.candidateId;
+  $('#robot-form').setAttribute('aria-busy',String(busy));
+  $('#robot-search').textContent=state.searching?'Procurando vagas…':'Salvar e buscar vagas →';
+  for(const button of document.querySelectorAll('.run-button')) {
+    button.disabled=busy||!state.candidateId;
+    button.textContent=state.searching?'Procurando vagas…':'Buscar vagas agora';
+    button.setAttribute('aria-busy',String(state.searching));
+  }
+}
+function renderAdvancedCount() {
+  const names=['interestAreas','excludedAreas','locations','seniorities'];
+  const count=names.filter(name=>$('#profile-form').elements.namedItem(name).selectedOptions.length>0).length+(Number($('#minimum-score').value)!==60?1:0)+($('#automatic-applications').checked?1:0);
+  $('#advanced-preferences-count').textContent=count?(count===1?'1 filtro preenchido':count+' filtros preenchidos'):'opcional';
 }
 function render() {
   $('#metric-scanned').textContent=state.robot?.lastScanned || 0;
@@ -91,12 +147,14 @@ function render() {
   $('#metric-applications').textContent=state.applications.length;
   $('#metric-state').textContent=robotLabels[state.robot?.state] || 'Pausado';
   $('#metric-last-run').textContent=state.robot?.lastRun ? 'Última busca: '+date(state.robot.lastRun) : 'Aguardando a primeira busca';
-  renderJobs(); renderApplications(); renderRobot();
+  renderJobs(); renderApplications(); renderRobot(); renderGuidance(); syncControls();
 }
 function fillProfile(c) {
   const form=$('#profile-form'); form.reset();
   resetCheckboxSelects(form);
-  if(!c) return;
+  profileWizard.reset();
+  for(const details of form.querySelectorAll('.profile-optional')) details.open=false;
+  if(!c) { renderAdvancedCount(); return; }
   const values={...c,...c.profile,...c.preferences};
   for(const [key,value] of Object.entries(values)) {
     const input=form.elements.namedItem(key);
@@ -106,13 +164,21 @@ function fillProfile(c) {
     else if(Array.isArray(value)) input.value=value.join(['experiences','projects','certifications'].includes(key)?'\n':', ');
     else input.value=value ?? '';
   }
+  renderAdvancedCount();
+}
+function renderCandidateSelector() {
+  $('#candidate-select').innerHTML=state.candidates.length ? state.candidates.map(c=>'<option value="'+esc(c.id)+'">'+esc(c.name)+'</option>').join('') : '<option value="">Cadastre seu perfil</option>';
+  $('#candidate-select').value=state.candidateId;
 }
 async function loadCandidates() {
   state.candidates=await api('/api/candidates');
+  if(state.candidateId && !state.candidates.some(c=>c.id===state.candidateId)) {
+    try { state.candidates.unshift(await api('/api/candidates/'+state.candidateId)); }
+    catch(error) { if(error.status!==404) throw error; }
+  }
   if(!state.candidates.some(c=>c.id===state.candidateId)) state.candidateId=state.candidates[0]?.id || '';
   localStorage.setItem('jobhunter.candidate',state.candidateId);
-  $('#candidate-select').innerHTML=state.candidates.length ? state.candidates.map(c=>'<option value="'+esc(c.id)+'">'+esc(c.name)+'</option>').join('') : '<option value="">Cadastre seu perfil</option>';
-  $('#candidate-select').value=state.candidateId;
+  renderCandidateSelector();
   fillProfile(state.candidates.find(c=>c.id===state.candidateId));
 }
 async function refresh() {
@@ -129,47 +195,106 @@ function requireCandidate() {
   return state.candidateId;
 }
 $('#candidate-select').addEventListener('change',()=>action(null,async()=>{
-  state.candidateId=$('#candidate-select').value;localStorage.setItem('jobhunter.candidate',state.candidateId);
+  const requestedId=$('#candidate-select').value;
+  if(!await profileWizard.confirmDiscard()) { $('#candidate-select').value=state.candidateId; return; }
+  state.candidateId=requestedId;localStorage.setItem('jobhunter.candidate',state.candidateId);
   fillProfile(state.candidates.find(c=>c.id===state.candidateId));await refresh();renderRobot(true);
 }));
 $('#profile-form').addEventListener('submit',event=>{
-  event.preventDefault(); action(event.submitter,async()=>{
+  event.preventDefault();
+  if(state.loading||state.saving||state.robotBusy) return;
+  if(profileWizard.current<2) { profileWizard.goTo(profileWizard.current+1); return; }
+  if(!profileWizard.validateAll()) return;
+  action(event.submitter,async()=>{
     const form=new FormData(event.currentTarget);
+    const submittedId=state.candidateId;
     const payload={name:form.get('name'),email:form.get('email'),phone:form.get('phone'),city:form.get('city'),
       profile:{education:form.get('education'),skills:csv(form.get('skills')),qualities:csv(form.get('qualities')),experiences:lines(form.get('experiences')),projects:lines(form.get('projects')),certifications:lines(form.get('certifications'))},
       preferences:{desiredRoles:form.getAll('desiredRoles'),desiredKeywords:form.getAll('desiredKeywords'),interestAreas:form.getAll('interestAreas'),excludedAreas:form.getAll('excludedAreas'),locations:form.getAll('locations'),workModes:form.getAll('workModes'),seniorities:form.getAll('seniorities'),minimumScore:Number(form.get('minimumScore')),automaticApplications:form.get('automaticApplications')==='on'}};
-    const candidate=await api('/api/candidates'+(state.candidateId?'/'+state.candidateId:''),{method:state.candidateId?'PUT':'POST',body:JSON.stringify(payload)});
-    state.candidateId=candidate.id;await loadCandidates();await refresh();renderRobot(true);message('Perfil salvo. Você já pode configurar e executar sua busca.');
+    state.saving=true; syncControls();
+    try {
+      const candidate=await api('/api/candidates'+(submittedId?'/'+submittedId:''),{method:submittedId?'PUT':'POST',body:JSON.stringify(payload)});
+      state.candidateId=candidate.id;
+      localStorage.setItem('jobhunter.candidate',candidate.id);
+      state.candidates=[candidate,...state.candidates.filter(c=>c.id!==candidate.id)];
+      renderCandidateSelector(); fillProfile(candidate);
+      state.saving=false; syncControls();
+      location.hash='robot';
+      try { await refresh(); renderRobot(true); message('Perfil salvo. Agora escolha onde procurar e clique em salvar e buscar vagas.'); }
+      catch(error) { message('Seu perfil foi salvo. A busca ainda não está disponível: '+error.message,true); }
+    } finally { state.saving=false; syncControls(); }
   });
 });
-$('#new-candidate').addEventListener('click',()=>{
+$('#profile-form').addEventListener('change',renderAdvancedCount);
+$('#new-candidate').addEventListener('click',async()=>{
+  if(!await profileWizard.confirmDiscard()) return;
   state.candidateId='';localStorage.removeItem('jobhunter.candidate');$('#candidate-select').value='';
   state.robot=null;state.analyses=[];state.applications=[];
   fillProfile(null);render();message('Preencha e salve o novo candidato.');
 });
-$('#fill-demo').addEventListener('click',()=>{
+$('#fill-demo').addEventListener('click',async()=>{
+  if(!await profileWizard.confirmDiscard()) return;
   // Enter creation mode so an example never overwrites an existing profile.
   state.candidateId='';localStorage.removeItem('jobhunter.candidate');$('#candidate-select').value='';
   state.robot=null;state.analyses=[];state.applications=[];render();
   fillProfile({name:'Candidato de demonstração',email:'demo.'+Date.now()+'@example.com',phone:'(11) 90000-0000',city:'São Paulo',
     profile:{education:'Formação de exemplo em Sistemas de Informação',skills:['Java','Spring','PostgreSQL','Docker'],qualities:['Organização','Comunicação'],experiences:['Experiência fictícia: projeto acadêmico de API REST.'],projects:['Projeto de demonstração: catálogo de produtos com Java e Spring.'],certifications:[]},
     preferences:{desiredRoles:['Backend','Engenheiro de Software'],desiredKeywords:['Java'],interestAreas:[],excludedAreas:['QA'],locations:[],workModes:['REMOTE'],seniorities:[],minimumScore:60,automaticApplications:false}});
-  message('Exemplo preenchido com dados fictícios. Clique em Salvar perfil para criar o candidato.');
+  profileWizard.dirty=true; profileWizard.updateStatus();
+  message('Exemplo preenchido com dados fictícios. Revise as três etapas e salve ao concluir.');
 });
+function robotConfiguration() {
+  const interval=$('#robot-interval');
+  if(!interval.checkValidity()) {
+    interval.closest('details').open=true;
+    interval.reportValidity();
+    return null;
+  }
+  return {source:$('#robot-source').value,intervalMinutes:Number(interval.value)};
+}
+async function robotActivity(task, searching=false) {
+  if(state.robotBusy||state.saving||state.loading) return;
+  const id=requireCandidate();
+  state.robotBusy=true; state.searching=searching; syncControls();
+  try { await task(id); }
+  finally { state.robotBusy=false; state.searching=false; syncControls(); }
+}
+async function searchNow(configuration) {
+  await robotActivity(async id=>{
+    if(configuration) await api('/api/robots/'+id,{method:'PUT',body:JSON.stringify(configuration)});
+    else if(state.robot?.state==='STOPPED') await api('/api/robots/'+id+'/pause',{method:'POST'});
+    await api('/api/robots/'+id+'/run',{method:'POST'});
+    await refresh();
+    $('#decision-filter').value='SELECTED'; $('#job-search').value=''; renderJobs();
+    if(!profileWizard.dirty) location.hash='opportunities';
+    message('Busca concluída: '+state.robot.lastScanned+' vagas analisadas e '+state.robot.lastSelected+' selecionadas. Revise as oportunidades e acompanhe os currículos em Candidaturas.');
+  },true);
+}
+$('#robot-form').noValidate=true;
 $('#robot-form').addEventListener('submit',event=>{
-  event.preventDefault();action(event.submitter,async()=>{
-    await api('/api/robots/'+requireCandidate(),{method:'PUT',body:JSON.stringify({source:$('#robot-source').value,intervalMinutes:Number($('#robot-interval').value)})});
-    await refresh();message('Configuração salva. O robô está pausado; use Iniciar para habilitar os ciclos.');
+  event.preventDefault();
+  const configuration=robotConfiguration(); if(!configuration) return;
+  const saveOnly=event.submitter?.value==='save';
+  action(event.submitter,async()=>{
+    if(!saveOnly) { await searchNow(configuration); return; }
+    await robotActivity(async id=>{
+      await api('/api/robots/'+id,{method:'PUT',body:JSON.stringify(configuration)});
+      await refresh();renderRobot(true);message('Ajustes salvos. Para procurar agora, clique em salvar e buscar vagas. As buscas periódicas estão pausadas.');
+    });
   });
 });
 document.querySelectorAll('[data-robot-action]').forEach(button=>button.addEventListener('click',()=>action(button,async()=>{
-  await api('/api/robots/'+requireCandidate()+'/'+button.dataset.robotAction,{method:'POST'});
-  await refresh();message('Robô '+robotLabels[state.robot.state].toLowerCase()+'.');
+  const command=button.dataset.robotAction;
+  const configuration=command==='start'?robotConfiguration():null;
+  if(command==='start'&&!configuration) return;
+  await robotActivity(async id=>{
+    if(configuration) await api('/api/robots/'+id,{method:'PUT',body:JSON.stringify(configuration)});
+    await api('/api/robots/'+id+'/'+command,{method:'POST'});
+    await refresh();renderRobot(true);message('Robô '+robotLabels[state.robot.state].toLowerCase()+'.');
+  });
 })));
-document.querySelectorAll('.run-button').forEach(button=>button.addEventListener('click',()=>action(button,async()=>{
-  await api('/api/robots/'+requireCandidate()+'/run',{method:'POST'});
-  await refresh();message('Busca concluída: '+state.robot.lastScanned+' vagas analisadas e '+state.robot.lastSelected+' selecionadas.');
-})));
+document.querySelectorAll('.run-button').forEach(button=>button.addEventListener('click',()=>action(button,()=>searchNow())));
+$('#robot-source').addEventListener('change',renderSourceHelp);
 $('#job-search').addEventListener('input',renderJobs);
 $('#decision-filter').addEventListener('change',renderJobs);
 function dialog(title,body) { $('#dialog-title').textContent=title;$('#dialog-body').innerHTML=body; if(!$('#detail-dialog').open) $('#detail-dialog').showModal(); }
@@ -206,6 +331,9 @@ document.addEventListener('submit',event=>{
   });
 });
 route();render();
-await action(null,async()=>{await loadCandidates();await refresh();renderRobot(true);});
+await action(null,async()=>{
+  try { await loadCandidates();await refresh();renderRobot(true); }
+  finally { state.loading=false;syncControls(); }
+});
 setInterval(()=>{if(state.candidateId&&!document.hidden) refresh().catch(error=>message(error.message,true));},15000);
 

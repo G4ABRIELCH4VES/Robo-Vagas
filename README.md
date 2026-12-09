@@ -11,9 +11,11 @@ cp .env.example .env
 docker compose up -d --build --wait --wait-timeout 180
 ```
 
-Acesse **http://localhost:8080**. Em **Meu perfil**, cadastre suas informações ou use **Preencher exemplo** e **Salvar perfil**. Em **Meu robô**, configure a fonte e execute um ciclo ou inicie a busca periódica. O exemplo é identificado como fictício; as vagas demonstrativas não recebem envios.
+Acesse **http://localhost:8080** e clique em **Criar meu perfil**. O cadastro orienta você em três etapas: **Seus dados → Conhecimentos → Vagas desejadas**. Para experimentar, use **Testar com exemplo**; os dados são fictícios e não substituem um perfil existente. Ao concluir, clique em **Salvar perfil e continuar**.
 
-Nos filtros de vagas, clique em **Selecionar** para abrir o menu com checkboxes. Você pode marcar várias opções, pesquisar na lista, limpar a seleção ou adicionar uma opção personalizada nos campos livres. **Concluir** fecha o menu; **Salvar perfil** grava as escolhas. Os menus também funcionam com Tab, Espaço e Escape.
+Em **Meu robô**, escolha a fonte e clique em **Salvar e buscar vagas**. A interface salva a fonte escolhida, executa a busca e abre **Oportunidades**. Os currículos preparados aparecem em **Candidaturas**; o envio é feito por você na plataforma. Para repetir buscas automaticamente, abra **Programar buscas periódicas** e clique em **Ativar busca periódica**. As vagas demonstrativas não recebem envios.
+
+Nos filtros de vagas, clique em **Selecionar** para abrir o menu com checkboxes. Você pode marcar várias opções, pesquisar na lista, limpar a seleção ou adicionar uma opção personalizada nos campos livres. **Concluir** fecha o menu; **Salvar perfil e continuar** grava as escolhas. Os menus também funcionam com Tab, Espaço e Escape. **Filtros adicionais** reúne áreas, exclusões, localização, senioridade e pontuação mínima. A interface avisa antes de descartar alterações e bloqueia a troca de perfil enquanto salva.
 
 ```bash
 docker compose ps
@@ -52,6 +54,7 @@ profile-service/      Candidato, perfil profissional e preferências
 job-service/          Plataformas/coleta, vagas e deduplicação
 automation-service/   Robô, análises, currículos, candidaturas e histórico
 frontend/             HTML/CSS/JS e proxy Nginx
+frontend-tests/       Regressões de interface com Playwright
 docs/                 Arquitetura, rastreabilidade e contratos de API
 scripts/smoke.py      Verificação do fluxo entre os containers
 ```
@@ -83,6 +86,17 @@ python3 scripts/smoke.py
 ```
 
 A suíte cobre validação, deduplicação, regras de compatibilidade, transições de status, veracidade do currículo, PDFs com múltiplas páginas, persistência e idempotência de ciclos. O smoke cria um candidato e uma vaga de teste identificados no ambiente local e grava os resultados em `tmp/`; não realiza envios externos.
+
+Para testar a interface, use Node.js 22 e Python 3. Os testes usam APIs simuladas, sem acessar perfis reais, bancos ou plataformas de vagas:
+
+```bash
+cd frontend-tests
+npm ci
+npx playwright install --with-deps chromium
+npm test
+```
+
+O relatório fica em `frontend-tests/playwright-report/`. A CI executa os fluxos de cadastro, salvamento, proteção de alterações, configuração da fonte, teclado e navegação em telas de 320 a 1440 pixels.
 
 O build Docker compila os testes, mas não os executa. Execute `./mvnw verify` para validar antes de distribuir alterações.
 
