@@ -5,6 +5,12 @@ import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMock
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.testcontainers.service.connection.ServiceConnection;
 import org.springframework.test.web.servlet.MockMvc;
+import org.springframework.test.context.bean.override.mockito.MockitoBean;
+import br.com.jobhunter.jobs.infrastructure.SeleniumBrowser;
+import org.jsoup.Jsoup;
+import br.com.jobhunter.contracts.*;
+import java.util.List;
+import static org.mockito.Mockito.*;
 import org.testcontainers.containers.PostgreSQLContainer;
 import org.testcontainers.junit.jupiter.*;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.*;
@@ -13,11 +19,25 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 class JobApiTest {
     @Container @ServiceConnection static PostgreSQLContainer<?> database=new PostgreSQLContainer<>("postgres:17-alpine");
     @Autowired MockMvc mvc;
+    @MockitoBean SeleniumBrowser browser;
+    private static final String SEARCH="""
+        {"keywords":"Backend Java","location":"Brasil","workModes":[],"seniorities":[]}
+        """;
     @Test void deduplicatesAcrossCollectionCycles() throws Exception {
-        mvc.perform(post("/api/jobs/collect?source=demo")).andExpect(status().isOk()).andExpect(jsonPath("$.inserted").value(4));
-        mvc.perform(post("/api/jobs/collect?source=demo")).andExpect(status().isOk()).andExpect(jsonPath("$.inserted").value(0)).andExpect(jsonPath("$.duplicates").value(4));
-        mvc.perform(get("/api/jobs")).andExpect(jsonPath("$[?(@.source == 'demo')]",org.hamcrest.Matchers.hasSize(4)));
+        var session=mock(SeleniumBrowser.Session.class);
+        when(browser.open()).thenReturn(session);
+        try(var listing=JobApiTest.class.getResourceAsStream("/fixtures/linkedin-search.html");
+            var detail=JobApiTest.class.getResourceAsStream("/fixtures/linkedin-detail.html")) {
+            when(session.visit(contains("/jobs/search/"),anyString())).thenReturn(Jsoup.parse(new String(listing.readAllBytes(),java.nio.charset.StandardCharsets.UTF_8),"https://www.linkedin.com/jobs/search/"));
+            when(session.visit(contains("/jobs/view/"),anyString())).thenReturn(Jsoup.parse(new String(detail.readAllBytes(),java.nio.charset.StandardCharsets.UTF_8),"https://www.linkedin.com/jobs/view/1234567890/"));
+        }
+        mvc.perform(post("/api/jobs/collect?source=linkedin").contentType("application/json").content(SEARCH)).andExpect(status().isOk()).andExpect(jsonPath("$.inserted").value(1)).andExpect(jsonPath("$.jobs[0].source").value("linkedin"));
+        mvc.perform(post("/api/jobs/collect?source=linkedin").contentType("application/json").content(SEARCH)).andExpect(status().isOk()).andExpect(jsonPath("$.inserted").value(0)).andExpect(jsonPath("$.duplicates").value(1));
+        mvc.perform(get("/api/jobs?source=linkedin")).andExpect(jsonPath("$",org.hamcrest.Matchers.hasSize(1)));
         mvc.perform(post("/api/jobs/collect?source=unknown")).andExpect(status().isBadRequest());
+        mvc.perform(post("/api/jobs/collect?source=demo")).andExpect(status().isBadRequest());
+        mvc.perform(post("/api/jobs/collect?source=linkedin")).andExpect(status().isBadRequest());
+        mvc.perform(post("/api/jobs/collect?source=linkedin").contentType("application/json").content(SEARCH.replace("Backend Java",""))).andExpect(status().isBadRequest());
     }
     @Test void deduplicatesTrackingUrlsAndRejectsNonHttpUrls() throws Exception {
         String input="""

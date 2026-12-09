@@ -8,7 +8,7 @@ const profileWizard = new ProfileWizard($('#profile-form'));
 const labels = { overview:'Visão geral', opportunities:'Oportunidades', applications:'Candidaturas', profile:'Meu perfil', robot:'Meu robô' };
 const statusLabels = { AWAITING_ACTION:'Aguardando sua ação', SENT:'Enviada', INTERVIEW:'Em entrevista', REJECTED:'Não selecionada', HIRED:'Contratado', WITHDRAWN:'Retirada' };
 const robotLabels = { PAUSED:'Pausado', RUNNING:'Em busca', STOPPED:'Encerrado' };
-const modeLabels = { REMOTE:'Remoto', HYBRID:'Híbrido', ONSITE:'Presencial' };
+const modeLabels = { REMOTE:'Remoto', HYBRID:'Híbrido', ONSITE:'Presencial', UNSPECIFIED:'Não informada' };
 const esc = (value) => String(value ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const date = (value) => value ? new Intl.DateTimeFormat('pt-BR', {dateStyle:'short', timeStyle:'short'}).format(new Date(value)) : 'Ainda não executado';
 const csv = (value) => value.split(',').map(s => s.trim()).filter(Boolean);
@@ -75,7 +75,7 @@ function empty(title, description, link='#profile', linkLabel='Configurar meu pe
 }
 function jobCard(a) {
   const j=a.job;
-  return '<article class="job-card"><div class="card-top"><div class="company-avatar">'+esc(j.company.charAt(0))+'</div><div><div class="company-name">'+esc(j.company)+'</div><div class="source-tag">'+(j.source==='demo'?'DEMONSTRAÇÃO · VAGA FICTÍCIA':esc(j.source).toUpperCase())+'</div></div><span class="score '+(!a.selected && a.decision==='DISCARDED'?'discarded':'')+'">'+a.score+'% conexão</span></div><h3>'+esc(j.title)+'</h3><div class="job-meta"><span>⌖ '+esc(j.location)+'</span><span>·</span><span>'+esc(modeLabels[j.workMode]||j.workMode)+'</span><span>·</span><span>'+esc(j.seniority)+'</span></div><div class="tags">'+(j.requirements.length ? j.requirements.slice(0,4) : [j.area]).map(s=>'<span class="tag">'+esc(s)+'</span>').join('')+'</div><div class="card-bottom"><small>'+(a.decision==='SELECTED'?'Dentro das suas preferências':'Descartada pelas regras')+'</small><button data-analysis="'+esc(j.id)+'">Ver oportunidade ↗</button></div></article>';
+  return '<article class="job-card"><div class="card-top"><div class="company-avatar">'+esc(j.company.charAt(0))+'</div><div><div class="company-name">'+esc(j.company)+'</div><div class="source-tag">'+esc(j.source).toUpperCase()+'</div></div><span class="score '+(!a.selected && a.decision==='DISCARDED'?'discarded':'')+'">'+a.score+'% conexão</span></div><h3>'+esc(j.title)+'</h3><div class="job-meta"><span>⌖ '+esc(j.location)+'</span><span>·</span><span>'+esc(modeLabels[j.workMode]||j.workMode)+'</span><span>·</span><span>'+esc(({ESTAGIO:'Estágio',JUNIOR:'Júnior',PLENO:'Pleno',SENIOR:'Sênior',LEAD:'Liderança',UNSPECIFIED:'Não informada'})[j.seniority]||j.seniority)+'</span></div><div class="tags">'+(j.requirements.length ? j.requirements.slice(0,4) : [j.area]).map(s=>'<span class="tag">'+esc(s)+'</span>').join('')+'</div><div class="card-bottom"><small>'+(a.decision==='SELECTED'?'Dentro das suas preferências':'Descartada pelas regras')+'</small><button data-analysis="'+esc(j.id)+'">Ver oportunidade ↗</button></div></article>';
 }
 function renderJobs() {
   const selected=state.analyses.filter(a=>a.decision==='SELECTED');
@@ -92,7 +92,7 @@ function renderJobs() {
 }
 function renderApplications() {
   $('#nav-count').textContent=state.applications.length;
-  $('#application-list').innerHTML=state.applications.length ? state.applications.map(a=>'<article class="panel application-card"><div class="company-avatar">'+esc(a.company.charAt(0))+'</div><div class="app-info"><h3>'+esc(a.title)+'</h3><p>'+esc(a.company)+' · '+a.score+'% de conexão</p></div><span class="status-tag">'+esc(statusLabels[a.status])+'</span><div class="app-actions"><a class="button secondary" href="/api/applications/'+esc(a.id)+'/resume.pdf" download>↓ Currículo PDF</a><button class="button secondary" data-history="'+esc(a.id)+'">Histórico</button><button class="button secondary" data-status="'+esc(a.id)+'">Atualizar</button>'+(a.source==='demo'?'':'<a class="button primary" href="'+esc(safeUrl(a.url))+'" target="_blank" rel="noopener noreferrer">Abrir vaga ↗</a>')+'</div></article>').join('') : empty('Uma candidatura de cada vez','As vagas selecionadas ganham um currículo personalizado e aparecem aqui.','#robot','Executar primeira busca');
+  $('#application-list').innerHTML=state.applications.length ? state.applications.map(a=>'<article class="panel application-card"><div class="company-avatar">'+esc(a.company.charAt(0))+'</div><div class="app-info"><h3>'+esc(a.title)+'</h3><p>'+esc(a.company)+' · '+a.score+'% de conexão</p></div><span class="status-tag">'+esc(statusLabels[a.status])+'</span><div class="app-actions"><a class="button secondary" href="/api/applications/'+esc(a.id)+'/resume.pdf" download>↓ Currículo PDF</a><button class="button secondary" data-history="'+esc(a.id)+'">Histórico</button><button class="button secondary" data-status="'+esc(a.id)+'">Atualizar</button>'+'<a class="button primary" href="'+esc(safeUrl(a.url))+'" target="_blank" rel="noopener noreferrer">Abrir vaga ↗</a>'+'</div></article>').join('') : empty('Uma candidatura de cada vez','As vagas selecionadas ganham um currículo personalizado e aparecem aqui.','#robot','Executar primeira busca');
 }
 function renderRobot(config=false) {
   const r=state.robot;
@@ -100,23 +100,23 @@ function renderRobot(config=false) {
   $('#robot-search-summary').textContent=preferences
     ? 'Cargos: '+(preferences.desiredRoles?.join(', ')||'qualquer cargo')
       +'. Palavras-chave: '+(preferences.desiredKeywords?.join(', ')||'sem restrição')
-      +'. Áreas: '+(preferences.interestAreas.join(', ')||'todas')+'.'
+      +'. Local da coleta: '+(preferences.locations[0]||state.candidates.find(c=>c.id===state.candidateId).city)+'. Áreas: '+(preferences.interestAreas.join(', ')||'todas')+'.'
     : 'Cadastre seu perfil para definir as vagas desejadas.';
   $('#robot-state').textContent=robotLabels[r?.state] || 'Pausado';
   $('#robot-description').textContent=r?.lastError || (r?.state==='RUNNING' ? 'Próximo ciclo: '+date(r.nextRun) : 'Última busca: '+date(r?.lastRun));
-  if(config && r) { $('#robot-source').value=r.source; $('#robot-interval').value=r.intervalMinutes; }
+  if(config && r) { $('#robot-source').value=['linkedin','indeed','linkedin_indeed'].includes(r.source)?r.source:'linkedin_indeed'; $('#robot-interval').value=r.intervalMinutes; }
   renderSourceHelp();
 }
 function renderSourceHelp() {
   const source=$('#robot-source').value;
-  $('#source-help').textContent={demo:'Quatro vagas fictícias para conhecer o funcionamento. Nenhuma candidatura será enviada.',arbeitnow:'Vagas reais, principalmente na Europa. A fonte pode não informar senioridade ou modalidade híbrida. Confira a disponibilidade na origem.',manual:'Analisa as vagas que já foram importadas pela API. Não realiza coleta externa.'}[source];
+  $('#source-help').textContent={linkedin:'Consulta as vagas públicas do LinkedIn com Selenium, usando cargos, palavras-chave e localização do seu perfil.',indeed:'Consulta as vagas públicas do Indeed Brasil com Selenium, usando os critérios do seu perfil.',linkedin_indeed:'Consulta LinkedIn e Indeed com Selenium. Se uma fonte falhar, mostra os resultados da outra e informa a falha.'}[source]+' A busca pode levar alguns minutos. Login obrigatório, CAPTCHA ou bloqueios serão informados na tela.';
 }
 function renderGuidance() {
   const hasProfile=Boolean(state.candidateId), searched=Boolean(state.robot?.lastRun), hasResults=state.analyses.some(a=>a.decision==='SELECTED');
   const next=!hasProfile?{href:'#profile',label:'Criar meu perfil →',description:'Comece pelo seu perfil. Vamos orientar você em três etapas.'}:!searched?{href:'#robot',label:'Fazer primeira busca →',description:'Seu perfil está salvo. Agora escolha uma fonte e faça a primeira busca.'}:{href:'#opportunities',label:'Ver oportunidades →',description:hasResults?'Sua busca já tem resultados. Revise as vagas e os currículos preparados.':'Sua busca foi executada. Consulte as análises ou ajuste os filtros para ampliar as oportunidades.'};
   for(const selector of ['#overview-primary-action','#getting-started-action']) { $(selector).href=next.href; $(selector).textContent=next.label; }
   $('#getting-started-description').textContent=next.description;
-  $('#robot-next-step p').textContent=!hasProfile?'Cadastre e salve seu perfil antes de buscar vagas. Use o botão “Escolher tipos de vaga” acima.':searched?'Para uma nova busca, confira a fonte e clique em salvar e buscar vagas.':'Escolha uma fonte abaixo. Para conhecer o funcionamento, use as vagas de exemplo.';
+  $('#robot-next-step p').textContent=!hasProfile?'Cadastre e salve seu perfil antes de buscar vagas. Use o botão “Escolher tipos de vaga” acima.':searched?'Para uma nova busca, confira a fonte e clique em salvar e buscar vagas.':'Confira seu perfil e escolha LinkedIn, Indeed ou as duas plataformas para procurar vagas reais.';
   for(const [id,done] of [['guide-profile',hasProfile],['guide-search',searched],['guide-results',state.applications.length>0]]) $('#'+id).classList.toggle('is-complete',done);
 }
 function syncControls() {
@@ -124,7 +124,6 @@ function syncControls() {
   $('#candidate-select').disabled=busy;
   $('#new-candidate').disabled=busy;
   $('#new-candidate').hidden=!state.candidateId;
-  $('#fill-demo').disabled=busy;
   profileWizard.setBusy(state.saving||state.loading);
   $('#profile-save').disabled=busy;
   $('#robot-form').inert=busy||!state.candidateId;
@@ -188,7 +187,7 @@ async function refresh() {
     api('/api/robots/'+id),api('/api/robots/'+id+'/analyses'),api('/api/applications?candidateId='+id)
   ]);
   if(state.candidateId!==id) return;
-  Object.assign(state,{robot,analyses,applications});render();
+  Object.assign(state,{robot,analyses:analyses.filter(a=>a.job.source!=='demo'),applications:applications.filter(a=>a.source!=='demo')});render();
 }
 function requireCandidate() {
   if(!state.candidateId) { location.hash='profile'; throw new Error('Cadastre e salve seu perfil antes de executar a busca.'); }
@@ -232,17 +231,6 @@ $('#new-candidate').addEventListener('click',async()=>{
   state.robot=null;state.analyses=[];state.applications=[];
   fillProfile(null);render();message('Preencha e salve o novo candidato.');
 });
-$('#fill-demo').addEventListener('click',async()=>{
-  if(!await profileWizard.confirmDiscard()) return;
-  // Enter creation mode so an example never overwrites an existing profile.
-  state.candidateId='';localStorage.removeItem('jobhunter.candidate');$('#candidate-select').value='';
-  state.robot=null;state.analyses=[];state.applications=[];render();
-  fillProfile({name:'Candidato de demonstração',email:'demo.'+Date.now()+'@example.com',phone:'(11) 90000-0000',city:'São Paulo',
-    profile:{education:'Formação de exemplo em Sistemas de Informação',skills:['Java','Spring','PostgreSQL','Docker'],qualities:['Organização','Comunicação'],experiences:['Experiência fictícia: projeto acadêmico de API REST.'],projects:['Projeto de demonstração: catálogo de produtos com Java e Spring.'],certifications:[]},
-    preferences:{desiredRoles:['Backend','Engenheiro de Software'],desiredKeywords:['Java'],interestAreas:[],excludedAreas:['QA'],locations:[],workModes:['REMOTE'],seniorities:[],minimumScore:60,automaticApplications:false}});
-  profileWizard.dirty=true; profileWizard.updateStatus();
-  message('Exemplo preenchido com dados fictícios. Revise as três etapas e salve ao concluir.');
-});
 function robotConfiguration() {
   const interval=$('#robot-interval');
   if(!interval.checkValidity()) {
@@ -267,7 +255,7 @@ async function searchNow(configuration) {
     await refresh();
     $('#decision-filter').value='SELECTED'; $('#job-search').value=''; renderJobs();
     if(!profileWizard.dirty) location.hash='opportunities';
-    message('Busca concluída: '+state.robot.lastScanned+' vagas analisadas e '+state.robot.lastSelected+' selecionadas. Revise as oportunidades e acompanhe os currículos em Candidaturas.');
+    message((state.robot.lastError?'Busca parcial: ':'Busca concluída: ')+state.robot.lastScanned+' vagas analisadas e '+state.robot.lastSelected+' selecionadas. Revise as oportunidades e acompanhe os currículos em Candidaturas.'+(state.robot.lastError?' Atenção: '+state.robot.lastError:''),Boolean(state.robot.lastError));
   },true);
 }
 $('#robot-form').noValidate=true;
@@ -304,7 +292,7 @@ document.addEventListener('click',event=>{
   const analysisButton=event.target.closest('[data-analysis]');
   if(analysisButton) {
     const a=state.analyses.find(a=>a.job.id===analysisButton.dataset.analysis);if(!a)return;
-    dialog(a.job.title,'<p><strong>'+esc(a.job.company)+'</strong> · '+a.score+'% de conexão</p><p>'+esc(a.reason)+'</p><h3>Descrição da vaga</h3><p>'+esc(a.job.description)+'</p><h3>Correspondências encontradas</h3><p>'+esc(a.matchedRequirements.join(', ')||'Nenhuma correspondência registrada.')+'</p><h3>Não encontrados</h3><p>'+esc(a.missingRequirements.join(', ')||'Nenhum item registrado.')+'</p><p class="hint">'+(a.job.source==='demo'?'Vaga fictícia para demonstração. Nenhum envio é realizado.':'Origem: '+esc(a.job.source))+'</p>');
+    dialog(a.job.title,'<p><strong>'+esc(a.job.company)+'</strong> · '+a.score+'% de conexão</p><p>'+esc(a.reason)+'</p><h3>Descrição da vaga</h3><p>'+esc(a.job.description)+'</p><h3>Correspondências encontradas</h3><p>'+esc(a.matchedRequirements.join(', ')||'Nenhuma correspondência registrada.')+'</p><h3>Não encontrados</h3><p>'+esc(a.missingRequirements.join(', ')||'Nenhum item registrado.')+'</p><p class="hint">'+('Origem: '+esc(a.job.source))+'</p>');
   }
   const historyButton=event.target.closest('[data-history]');
   if(historyButton) action(historyButton,async()=>{
@@ -314,7 +302,7 @@ document.addEventListener('click',event=>{
   const statusButton=event.target.closest('[data-status]');
   if(statusButton) {
     const a=state.applications.find(a=>a.id===statusButton.dataset.status);if(!a)return;
-    const transitions={AWAITING_ACTION:a.source==='demo'?['WITHDRAWN']:['SENT','WITHDRAWN'],SENT:['INTERVIEW','REJECTED','HIRED','WITHDRAWN'],INTERVIEW:['REJECTED','HIRED','WITHDRAWN']};
+    const transitions={AWAITING_ACTION:['SENT','WITHDRAWN'],SENT:['INTERVIEW','REJECTED','HIRED','WITHDRAWN'],INTERVIEW:['REJECTED','HIRED','WITHDRAWN']};
     const next=transitions[a.status]||[];
     if(!next.length){message('Esta candidatura já está encerrada.');return;}
     dialog('Atualizar candidatura','<form id="status-form" data-id="'+esc(a.id)+'"><div class="form-grid"><label class="full">Novo status<select name="status">'+next.map(s=>'<option value="'+s+'">'+esc(statusLabels[s])+'</option>').join('')+'</select></label><label class="full">Comprovante ou referência do envio manual<textarea name="receipt" maxlength="2000" rows="2"></textarea></label><label class="full">Observação<textarea name="note" maxlength="2000" rows="2"></textarea></label><button class="button primary full" type="submit">Registrar atualização</button></div><p class="hint">Marcar como enviada registra um envio que você já realizou. Não envia dados à empresa.</p></form>');

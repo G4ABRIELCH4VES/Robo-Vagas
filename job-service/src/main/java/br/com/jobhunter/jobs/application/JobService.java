@@ -13,21 +13,25 @@ public class JobService {
         this.store = store; this.validator = validator;
         this.providers = providers.stream().collect(java.util.stream.Collectors.toUnmodifiableMap(JobProvider::name, p -> p));
     }
-    public record CollectionResult(String source, int collected, int inserted, int duplicates) {}
-    public CollectionResult collect(String source) {
+    public JobCollection collect(String source, JobSearch search) {
         JobProvider provider = providers.get(source);
         if (provider == null) throw new IllegalArgumentException("Fonte desconhecida");
-        var jobs = provider.collect();
+        if ((source.equals("linkedin") || source.equals("indeed")) && search == null)
+            throw new IllegalArgumentException("Informe os critérios da busca.");
+        var jobs = provider.collect(search);
         int inserted = 0;
+        List<Job> saved = new ArrayList<>();
         for (var job : jobs) {
             var input = new JobInput(job.externalId(),job.title(),job.company(),job.description(),job.requirements(),job.location(),job.workMode(),job.seniority(),job.url(),job.area());
             if (!validator.validate(input).isEmpty()) throw new DependencyException("A fonte retornou dados inválidos.", null);
-            if (store.save(job).inserted()) inserted++;
+            var result = store.save(job);
+            if (result.inserted()) inserted++;
+            saved.add(result.job());
         }
-        return new CollectionResult(source, jobs.size(), inserted, jobs.size()-inserted);
+        return new JobCollection(source, jobs.size(), inserted, jobs.size()-inserted, List.copyOf(saved));
     }
     public Job importJob(JobInput input) { return store.save(Job.from("manual", input)).job(); }
     public Job get(UUID id) { return store.find(id).orElseThrow(() -> new NotFoundException("Vaga não encontrada.")); }
-    public List<Job> list() { return store.list(); }
+    public List<Job> list(String source) { return store.list(source); }
 }
 

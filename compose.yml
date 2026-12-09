@@ -20,6 +20,25 @@ x-service: &service
   networks: [backend]
   mem_limit: 512m
 services:
+  selenium:
+    image: selenium/standalone-chromium:4.54.0-20261124
+    restart: unless-stopped
+    shm_size: 1gb
+    mem_limit: 1536m
+    ports: ["127.0.0.1:${SELENIUM_PORT:-4444}:4444"]
+    environment:
+      SE_NODE_MAX_SESSIONS: 1
+      SE_NODE_SESSION_TIMEOUT: 180
+      SE_SESSION_REQUEST_TIMEOUT: 20
+      SE_START_VNC: 'false'
+      SE_START_NO_VNC: 'false'
+    healthcheck:
+      test: ["CMD", "/opt/bin/check-grid.sh", "--host", "0.0.0.0", "--port", "4444"]
+      interval: 10s
+      timeout: 5s
+      retries: 15
+      start_period: 30s
+    networks: [backend]
   profile-db:
     <<: *database
     environment:
@@ -52,8 +71,11 @@ services:
     environment:
       <<: *service-env
       DB_URL: jdbc:postgresql://job-db:5432/jobs
+      SELENIUM_URL: http://selenium:4444
+      SCRAPING_MAX_JOBS: ${SCRAPING_MAX_JOBS:-10}
     depends_on:
       job-db: {condition: service_healthy}
+      selenium: {condition: service_healthy}
   automation-service:
     <<: *service
     build: {context: ., args: {SERVICE: automation-service}}

@@ -18,7 +18,7 @@ public class ArbeitnowJobProvider implements JobProvider {
         client = builder.requestFactory(factory).baseUrl("https://www.arbeitnow.com").build();
     }
     public String name() { return "arbeitnow"; }
-    public List<Job> collect() {
+    public List<Job> collect(JobSearch search) {
         try {
             Feed feed = client.get().uri("/api/job-board-api").retrieve().body(Feed.class);
             if (feed == null || feed.data() == null) throw new IllegalStateException("Resposta vazia");

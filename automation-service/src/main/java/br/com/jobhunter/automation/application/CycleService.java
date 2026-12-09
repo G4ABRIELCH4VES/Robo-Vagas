@@ -22,8 +22,22 @@ public class CycleService {
         if (scheduled && (!robot.state().equals("RUNNING") || robot.nextRun()==null || robot.nextRun().isAfter(Instant.now()))) return robot;
         if (!scheduled && robot.state().equals("STOPPED")) throw new ConflictException("Inicie ou configure o robô antes de executar outro ciclo.");
         Candidate c = candidates.get(id);
-        if (!robot.source().equals("manual")) jobs.collect(robot.source());
-        var vacancies = jobs.list().stream().filter(j -> j.source().equals(robot.source())).toList();
+        List<Job> vacancies;
+        List<String> warnings=new ArrayList<>();
+        if(robot.source().equals("manual")) vacancies=jobs.list("manual");
+        else {
+            var sources=robot.source().equals("linkedin_indeed")?List.of("linkedin","indeed"):List.of(robot.source());
+            Map<UUID,Job> collected=new LinkedHashMap<>();
+            int succeeded=0;
+            for(String source:sources) {
+                try {
+                    for(Job job:jobs.collect(source,JobSearch.from(c))) collected.put(job.id(),job);
+                    succeeded++;
+                } catch(DependencyException e) { warnings.add(source+": "+e.getMessage()); }
+            }
+            if(succeeded==0) throw new DependencyException(String.join(" ",warnings),null);
+            vacancies=List.copyOf(collected.values());
+        }
         int selected=0;
         for (Job j : vacancies) {
             Analysis a = matching.analyze(c,j);
@@ -43,7 +57,7 @@ public class CycleService {
         Instant now = Instant.now();
         var updated = new Robot(id,robot.state(),robot.intervalMinutes(),robot.source(),
             robot.state().equals("RUNNING")?now.plus(robot.intervalMinutes(),ChronoUnit.MINUTES):null,
-            now,null,vacancies.size(),selected);
+            now,warnings.isEmpty()?null:String.join(" ",warnings),vacancies.size(),selected);
         store.saveRobot(updated);
         return updated;
     }

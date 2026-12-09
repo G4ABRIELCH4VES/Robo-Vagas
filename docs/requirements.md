@@ -23,7 +23,7 @@ A UML é conceitual: os limites dos serviços agrupam responsabilidades e as ass
 | RF01 Cadastro de candidato | Implementado |
 | RF02 Habilidades e qualidades | Implementado |
 | RF03 Áreas de interesse e exclusão | Implementado |
-| RF04 Pesquisa automática | Demo e primeira página da API Arbeitnow; demais fontes pendentes |
+| RF04 Pesquisa automática | Coletores públicos LinkedIn/Indeed com Selenium e filtros do perfil; acesso real sujeito a bloqueios. Arbeitnow permanece na API. |
 | RF05 Extração e armazenamento | Implementado para os conectores disponíveis e importação manual |
 | RF06 Deduplicação | Implementado com restrições no PostgreSQL |
 | RF07 Descartar áreas indesejadas | Implementado antes do matching |
@@ -47,6 +47,6 @@ A UML é conceitual: os limites dos serviços agrupam responsabilidades e as ass
 - RN05: índice único candidato/vaga e ciclos idempotentes.
 - RN06: requisito ausente reduz pontuação; o limite configurado determina a seleção.
 - RN07: comandos explícitos de controle do robô.
-- RN08: coleta pública somente pela API disponível; envio indisponível sem integração autorizada.
+- RN08: coleta pública por Selenium nas plataformas e API Arbeitnow; bloqueios e login são informados. Envio continua manual.
 - RN09: agendamento continua enquanto RUNNING; a decisão de encerrar é do candidato.
 

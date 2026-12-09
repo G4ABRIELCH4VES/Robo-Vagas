@@ -10,7 +10,7 @@ import java.util.*;
 public class RobotController {
     private final RobotService service;
     public RobotController(RobotService service) { this.service=service; }
-    public record Configuration(@Min(5) @Max(1440) int intervalMinutes, @NotBlank @Pattern(regexp="demo|arbeitnow|manual") String source) {}
+    public record Configuration(@Min(5) @Max(1440) int intervalMinutes, @NotBlank @Pattern(regexp="linkedin|indeed|linkedin_indeed|arbeitnow|manual") String source) {}
     @GetMapping public Robot get(@PathVariable UUID candidateId) { return service.get(candidateId); }
     @PutMapping public Robot configure(@PathVariable UUID candidateId,@Valid @RequestBody Configuration input) {
         return service.configure(candidateId,input.intervalMinutes(),input.source());

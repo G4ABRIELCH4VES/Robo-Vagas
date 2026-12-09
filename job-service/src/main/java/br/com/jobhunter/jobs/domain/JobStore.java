@@ -5,6 +5,6 @@ public interface JobStore {
     record Saved(Job job, boolean inserted) {}
     Saved save(Job job);
     Optional<Job> find(UUID id);
-    List<Job> list();
+    List<Job> list(String source);
 }
 

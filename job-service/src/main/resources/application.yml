@@ -24,4 +24,10 @@ management:
     health:
       probes:
         enabled: true
+scraping:
+  selenium-url: ${SELENIUM_URL:http://localhost:4444}
+  max-jobs: ${SCRAPING_MAX_JOBS:10}
+  max-pages: 2
+  page-timeout-seconds: 15
+  collection-timeout-seconds: 90
 

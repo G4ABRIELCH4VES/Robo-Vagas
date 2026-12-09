@@ -24,8 +24,9 @@ public class JdbcJobStore implements JobStore {
     public Optional<Job> find(UUID id) {
         return db.sql("SELECT document FROM jobs WHERE id=:id").param("id", id).query((rs,n) -> json.read(rs.getString(1), Job.class)).optional();
     }
-    public List<Job> list() {
-        return db.sql("SELECT document FROM jobs ORDER BY created_at DESC,id LIMIT 1000")
+    public List<Job> list(String source) {
+        return db.sql("SELECT document FROM jobs WHERE source<>'demo' AND (:source IS NULL OR source=:source) ORDER BY created_at DESC,id LIMIT 1000")
+            .param("source",source,java.sql.Types.VARCHAR)
             .query((rs,n) -> json.read(rs.getString(1), Job.class)).list();
     }
 }

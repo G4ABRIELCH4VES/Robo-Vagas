@@ -19,7 +19,7 @@ function deferred() {
 async function mockApi(page, { profiles = [], active = '', saveGate, runGate, listedProfiles } = {}) {
   const data = {
     profiles: structuredClone(profiles), writes: [], analyses: [],
-    robot: { candidateId: active, state: 'PAUSED', intervalMinutes: 60, source: 'demo', lastRun: null, nextRun: null, lastError: null, lastScanned: 0, lastSelected: 0 }
+    robot: { candidateId: active, state: 'PAUSED', intervalMinutes: 60, source: 'linkedin_indeed', lastRun: null, nextRun: null, lastError: null, lastScanned: 0, lastSelected: 0 }
   };
   await page.addInitScript(id => { if(id) localStorage.setItem('jobhunter.candidate', id); }, active);
   await page.route('**/api/**', async route => {
@@ -47,7 +47,7 @@ async function mockApi(page, { profiles = [], active = '', saveGate, runGate, li
     if(path.endsWith('/run')) {
       if(runGate) await runGate.promise;
       Object.assign(data.robot, { lastRun: '2026-01-01T12:00:00Z', lastScanned: 1, lastSelected: 1 });
-      data.analyses = [{ candidateId, decision: 'SELECTED', score: 100, reason: 'Habilidade encontrada.', matchedRequirements: ['Java'], missingRequirements: [], job: { id: 'job-test', title: 'Backend Java de teste', company: 'Empresa de teste', source: data.robot.source, location: 'Remoto', workMode: 'REMOTE', seniority: 'JUNIOR', requirements: ['Java'], description: 'Vaga fictícia de teste.', area: 'Backend' } }];
+      data.analyses = [{ candidateId, decision: 'SELECTED', score: 100, reason: 'Habilidade encontrada.', matchedRequirements: ['Java'], missingRequirements: [], job: { id: 'job-test', title: 'Backend Java de teste', company: 'Empresa de teste', source: data.robot.source === 'linkedin_indeed' ? 'linkedin' : data.robot.source, location: 'Remoto', workMode: 'REMOTE', seniority: 'JUNIOR', requirements: ['Java'], description: 'Vaga fictícia de teste.', area: 'Backend' } }];
       return respond(data.robot);
     }
     const command = path.split('/').at(-1);
@@ -102,8 +102,8 @@ test('guides a new profile through validation, preferences, saving and a search'
   expect(data.profiles[0].preferences.desiredRoles).toEqual(['Backend', 'Analista de sistemas']);
   expect(data.profiles[0].profile.skills).toEqual(['Java', 'SQL']);
   await expect(page.locator('#message')).toContainText('Perfil salvo');
-  await page.locator('#robot-source').selectOption('arbeitnow');
-  await expect(page.locator('#source-help')).toContainText('Vagas reais');
+  await page.locator('#robot-source').selectOption('indeed');
+  await expect(page.locator('#source-help')).toContainText('Indeed Brasil');
   await page.locator('#robot-search').click();
   await expect(page.locator('#robot-search')).toHaveText('Procurando vagas…');
   await expect(page.locator('#candidate-select')).toBeDisabled();
@@ -116,7 +116,7 @@ test('guides a new profile through validation, preferences, saving and a search'
   expect(data.writes.slice(-2).map(write => [write.method, write.path])).toEqual([
     ['PUT', '/api/robots/' + candidateId], ['POST', '/api/robots/' + candidateId + '/run']
   ]);
-  expect(data.writes.at(-2).body.source).toBe('arbeitnow');
+  expect(data.writes.at(-2).body.source).toBe('indeed');
 });
 
 test('locks profile changes during a pending save and keeps the submitted identity', async ({ page }) => {
@@ -128,7 +128,7 @@ test('locks profile changes during a pending save and keeps the submitted identi
   await page.locator('#profile-save').click();
   await expect(page.locator('#candidate-select')).toBeDisabled();
   await expect(page.locator('#profile-form')).toHaveAttribute('inert', '');
-  await expect(page.locator('#fill-demo')).toBeDisabled();
+  await expect(page.locator('#new-candidate')).toBeDisabled();
   await expect(page.locator('#profile-save')).toHaveText('Salvando perfil…');
   await page.evaluate(() => { location.hash = 'overview'; });
   await expect(page).toHaveURL(/#profile$/);
@@ -219,18 +219,45 @@ test('opens advanced filters to reveal an invalid field before saving', async ({
   expect(data.writes).toHaveLength(0);
 });
 
+test('only offers LinkedIn and Indeed and reports blocked collection without demo jobs', async ({ page }) => {
+  const data = await mockApi(page, { profiles: [candidate()], active: candidateId });
+  data.robot.source = 'demo'; // A stale browser response must not restore the removed option.
+  await page.route('**/api/robots/' + candidateId + '/run', route => route.fulfill({ status: 503, json: { detail: 'linkedin: verificação humana. indeed: acesso bloqueado.' } }));
+  await ready(page, '#robot');
+  expect(await page.locator('#robot-source option').evaluateAll(options => options.map(option => option.value))).toEqual(['linkedin_indeed', 'linkedin', 'indeed']);
+  await expect(page.locator('#robot-source')).toHaveValue('linkedin_indeed');
+  await expect(page.locator('#fill-demo')).toHaveCount(0);
+  await page.locator('#robot-search').click();
+  await expect(page.locator('#message')).toContainText('verificação humana');
+  await expect(page.locator('#message')).toContainText('acesso bloqueado');
+  await expect(page.locator('#candidate-select')).toBeEnabled();
+  await expect(page.locator('#all-jobs .job-card')).toHaveCount(0);
+  await expect(page).toHaveURL(/#robot$/);
+});
+
+test('makes partial collection failures visible next to successful results', async ({ page }) => {
+  const data = await mockApi(page, { profiles: [candidate()], active: candidateId });
+  data.robot.lastError = 'indeed: acesso bloqueado';
+  await ready(page, '#robot');
+  await page.locator('#robot-search').click();
+  await expect(page).toHaveURL(/#opportunities$/);
+  await expect(page.locator('#all-jobs')).toContainText('Backend Java de teste');
+  await expect(page.locator('#message')).toContainText('Busca parcial');
+  await expect(page.locator('#message')).toContainText('indeed: acesso bloqueado');
+});
+
 test('saving settings does not search and periodic search uses the displayed source', async ({ page }) => {
   const data = await mockApi(page, { profiles: [candidate()], active: candidateId });
   await ready(page, '#robot');
-  await page.locator('#robot-source').selectOption('manual');
+  await page.locator('#robot-source').selectOption('linkedin');
   await page.getByRole('button', { name: 'Salvar ajustes', exact: true }).click();
   await expect(page.locator('#message')).toContainText('Ajustes salvos');
   expect(data.writes.map(write => write.method)).toEqual(['PUT']);
-  await page.locator('#robot-source').selectOption('arbeitnow');
+  await page.locator('#robot-source').selectOption('indeed');
   await page.locator('.scheduled-controls summary').click();
   await page.locator('[data-robot-action="start"]').click();
   await expect(page.locator('#robot-state')).toHaveText('Em busca');
-  expect(data.writes.at(-2).body.source).toBe('arbeitnow');
+  expect(data.writes.at(-2).body.source).toBe('indeed');
   expect(data.writes.at(-1).path).toBe('/api/robots/' + candidateId + '/start');
 });
 

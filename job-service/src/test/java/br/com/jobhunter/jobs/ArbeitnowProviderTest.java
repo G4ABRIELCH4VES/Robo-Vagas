@@ -16,7 +16,7 @@ class ArbeitnowProviderTest {
             "https://www.arbeitnow.com/jobs/1",true,List.of("Technology"));
         when(client.get().uri("/api/job-board-api").retrieve().body(ArbeitnowJobProvider.Feed.class))
             .thenReturn(new ArbeitnowJobProvider.Feed(List.of(item)));
-        var job=new ArbeitnowJobProvider(builder).collect().getFirst();
+        var job=new ArbeitnowJobProvider(builder).collect(null).getFirst();
         assertThat(job.location()).isEqualTo("Não informada");
         assertThat(job.description()).isEqualTo("Java & Spring");
         assertThat(job.requirements()).isEmpty();
