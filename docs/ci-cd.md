@@ -15,10 +15,13 @@ Uma falha nos testes ou no smoke impede a publicação. A execução de PR tem p
 | Job | Verificações | Artefatos |
 | --- | --- | --- |
 | Tests and validation | Java 21, Maven Wrapper, testes unitários e PostgreSQL real via Testcontainers; sintaxe JS/Python; configurações Compose local e de imagens | Relatórios Surefire/Failsafe, por 14 dias |
+| Frontend browser tests | Chromium e Playwright: cadastro em etapas, validação HTML5, proteção contra perda de alterações, configuração e busca, teclado e navegação responsiva em 320, 390, 768 e 1440 pixels | Relatório HTML e, em falhas, capturas e traces, por 14 dias |
 | Docker integration | Build dos três microsserviços e do frontend, três bancos, health checks, página inicial e fluxo completo do smoke | Logs, estado dos containers, resultado do smoke e currículo PDF fictício, por 14 dias |
 | Publish tested images | Após sucesso na main: carrega e publica exatamente as imagens aprovadas no smoke, sem recompilar | Imagens no GHCR, identificadas pelo commit |
 
 Os testes e o smoke usam informações fictícias. O smoke não acessa plataformas externas nem envia candidaturas reais. O agendador recebe intervalo de verificação de uma hora na CI para evitar concorrência com as verificações de início/pausa.
+
+Os testes de navegador executam em paralelo à suíte Java, com respostas de API simuladas. A integração Docker só começa depois de ambos os jobs passarem. O frontend continua em HTML, CSS e JavaScript sem framework; Node.js e Playwright são ferramentas de teste e não entram na imagem Nginx.
 
 O projeto Compose da CI chama-se `jobhunter-ci`, usa a porta local `18080` e volumes próprios. Ao terminar, a esteira remove apenas esse ambiente. O workspace pessoal utiliza o projeto `jobhunter` e seus volumes permanecem separados.
 
@@ -79,6 +82,13 @@ Não é necessário fazer merge de uma versão com CI falhando para ativar as ve
 node --check frontend/app.js
 python3 -m py_compile scripts/smoke.py
 docker compose config --quiet
+
+# Interface isolada, com Node.js 22 e Python 3
+cd frontend-tests
+npm ci
+npx playwright install --with-deps chromium
+npm test
+cd ..
 
 # Ambiente isolado; não usa os volumes do workspace pessoal
 export COMPOSE_PROJECT_NAME=jobhunter-ci
