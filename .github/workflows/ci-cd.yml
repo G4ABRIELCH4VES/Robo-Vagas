@@ -98,6 +98,7 @@ jobs:
     env:
       COMPOSE_PROJECT_NAME: jobhunter-ci
       FRONTEND_PORT: '18080'
+      SELENIUM_PORT: '14444'
       ROBOT_POLL_MS: '3600000'
     steps:
       - name: Check out source
@@ -110,6 +111,16 @@ jobs:
         run: |
           curl --fail --silent --show-error --output /dev/null http://127.0.0.1:18080/
           python3 scripts/smoke.py http://127.0.0.1:18080
+      - name: Set up Java 21 for the Selenium smoke
+        uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
+        with:
+          distribution: temurin
+          java-version: '21'
+          cache: maven
+      - name: Verify the Java Selenium client against real Chromium
+        env:
+          SELENIUM_TEST_URL: http://127.0.0.1:14444
+        run: ./mvnw --batch-mode --no-transfer-progress -pl job-service -am -Dtest=SeleniumBrowserSmokeTest -Dsurefire.failIfNoSpecifiedTests=false test
       - name: Export tested images for delivery
         if: github.event_name == 'push' && github.ref == 'refs/heads/main'
         run: |
@@ -144,6 +155,7 @@ jobs:
             tmp/ci/compose.log
             tmp/smoke-result.json
             tmp/smoke-resume.pdf
+            job-service/target/surefire-reports/
           retention-days: 14
       - name: Remove the isolated CI environment
         if: always()
