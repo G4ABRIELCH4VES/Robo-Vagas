@@ -14,8 +14,8 @@ from selenium.webdriver.support.ui import WebDriverWait
 from jobhunter.web import AppError, dependency
 
 
-def blocked(html: str, url: str) -> bool:
-    page = BeautifulSoup(html, "html.parser")
+def blocked(html: str | BeautifulSoup, url: str) -> bool:
+    page = html if isinstance(html, BeautifulSoup) else BeautifulSoup(html, "html.parser")
     title = page.title.get_text(" ", strip=True).lower() if page.title else ""
     path = urlsplit(url).path.lower()
     return bool(re.search(r"/(checkpoint|authwall|login|signin|challenge|captcha)(/|$)", path)
@@ -121,31 +121,35 @@ class BrowserManager:
             self.expires = time.monotonic() + self.ttl
             return {**self.status(), "busy": False}
 
-    def visit(self, url: str, selector: str):
+    def visit(self, url: str, selector: str, ready=None):
         self.site = urlsplit(url).hostname
         try:
             self.driver.get(url)
         except TimeoutException:
             self.driver.execute_script("window.stop()")
 
+        def matches(page, current):
+            return bool(ready(page, current)) if ready else bool(page.select_one(selector))
+
         def inspect(_):
             page = BeautifulSoup(self.driver.page_source, "html.parser")
-            return blocked(str(page), self.driver.current_url) or page.select_one(selector) or no_results(page)
+            current = self.driver.current_url
+            return blocked(page, current) or matches(page, current) or no_results(page)
         try:
-            WebDriverWait(self.driver, 8).until(inspect)
+            WebDriverWait(self.driver, self.timeout).until(inspect)
         except TimeoutException:
             pass
         html, current = self.driver.page_source, self.driver.current_url
         page = BeautifulSoup(html, "html.parser")
-        gate = blocked(html, current)
-        if not page.select_one(selector):
+        gate = blocked(page, current)
+        if not matches(page, current):
             gate = gate or any(element.is_displayed() for element in self.driver.find_elements(
                 "css selector", "#challenge-running, #cf-challenge-running, iframe[src*='captcha']"))
         if gate:
             self.state = "MANUAL"
             self.expires = time.monotonic() + self.ttl
             raise dependency(f"{self.site}: a plataforma restringiu o acesso. Abra o navegador para concluir o login/verificação manualmente e só então retome a busca.")
-        if not page.select_one(selector) and not no_results(page):
+        if not matches(page, current) and not no_results(page):
             raise dependency(f"{self.site}: a página não apresentou vagas no formato esperado; o layout pode ter mudado.")
         return page
 

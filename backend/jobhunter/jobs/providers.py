@@ -87,7 +87,7 @@ class SeleniumProvider:
                         continue
                     seen.add(card.id)
                     fresh += 1
-                    detail = browser.visit(card.url, self.detail_selector)
+                    detail = self.read_detail(browser, card)
                     try:
                         jobs[card.id] = self.detail(card, detail)
                     except ValidationError as error:
@@ -98,6 +98,9 @@ class SeleniumProvider:
             raise dependency(f"{self.name}: tempo de coleta excedido.")
         return list(jobs.values())
 
+    def read_detail(self, browser, card):
+        return browser.visit(card.url, self.detail_selector)
+
     @staticmethod
     def allowed(url, domain):
         uri = urlsplit(url)
@@ -106,8 +109,10 @@ class SeleniumProvider:
 
 class LinkedInProvider(SeleniumProvider):
     name = "linkedin"
-    card_selector = ".base-search-card, .job-search-card, .jobs-search-results__list, .job-card-container"
-    detail_selector = ".show-more-less-html__markup, .description__text, .jobs-description__content"
+    legacy_detail_selector = ".show-more-less-html__markup, .description__text, .jobs-description__content"
+    sdui_card_selector = '[componentkey^="job-card-component-ref-"]'
+    card_selector = ".base-search-card, .job-search-card, .jobs-search-results__list, .job-card-container, " + sdui_card_selector
+    detail_selector = legacy_detail_selector + ', [data-testid="expandable-text-box"]'
 
     def search_url(self, search, page):
         params = {"keywords": search.keywords, "location": search.location, "start": page * 25}
@@ -128,7 +133,57 @@ class LinkedInProvider(SeleniumProvider):
             if match and title and company:
                 job_id = match[1]
                 cards.append(Card(job_id, title[:250], company[:200], text(item, ".job-search-card__location, .job-card-container__metadata-item"), f"https://www.linkedin.com/jobs/view/{job_id}/"))
-        return cards
+        # Authenticated SDUI uses generated CSS classes and buttons instead of links.
+        # Its component key is the public posting ID; wrappers can repeat that key.
+        for item in page.select(self.sdui_card_selector):
+            match = re.fullmatch(r"job-card-component-ref-(\d+)", item.get("componentkey", ""))
+            paragraphs = item.select("p")
+            if not match or len(paragraphs) < 3:
+                continue
+            visible_title = paragraphs[0].select_one('[aria-hidden="true"]')
+            title = (visible_title or paragraphs[0]).get_text(" ", strip=True)
+            title = re.sub(r"^(Selecionada|Selecionado|Selected),\s*", "", title, flags=re.IGNORECASE)
+            company = paragraphs[1].get_text(" ", strip=True)
+            location = paragraphs[2].get_text(" ", strip=True)
+            if title and company:
+                job_id = match[1]
+                cards.append(Card(job_id, title[:250], company[:200], location, f"https://www.linkedin.com/jobs/view/{job_id}/"))
+        return list({card.id: card for card in cards}.values())
+
+    def description(self, page):
+        legacy = text(page, self.legacy_detail_selector)
+        if legacy:
+            return legacy
+        for heading in page.select("h2"):
+            if normalize(heading.get_text(" ", strip=True)) not in {"sobre a vaga", "about the job"}:
+                continue
+            for section in list(heading.parents)[:2]:
+                if section.select_one('[data-testid="expandable-text-box"]'):
+                    # Lists/paragraphs can be siblings of the expandable text box.
+                    # Scope to this section so company/profile/premium text is excluded.
+                    fragment = BeautifulSoup(str(section), "html.parser")
+                    for extra in fragment.select("h2, button, script, style"):
+                        extra.decompose()
+                    return fragment.get_text(" ", strip=True)
+        return ""
+
+    def detail_ready(self, page, url, card):
+        if text(page, self.legacy_detail_selector):
+            return True
+        if not self.description(page):
+            return False
+        selected = page.select_one('a[href*="/jobs/view/"]')
+        if selected:
+            match = re.search(r"/jobs/view/(?:[^/?#]*-)?(\d+)(?:[/?#]|$)", selected.get("href", ""))
+            return bool(match and match[1] == card.id)
+        # Standalone SDUI detail pages omit the title link; verify URL and title.
+        match = re.search(r"/jobs/view/(?:[^/?#]*-)?(\d+)(?:/|$)", urlsplit(url).path)
+        return bool(match and match[1] == card.id and page.title
+                    and normalize(card.title) in normalize(page.title.get_text(" ", strip=True)))
+
+    def read_detail(self, browser, card):
+        return browser.visit(card.url, self.detail_selector,
+                             ready=lambda page, url: self.detail_ready(page, url, card))
 
     def detail(self, card, page):
         location = text(page, ".topcard__flavor--bullet, .job-details-jobs-unified-top-card__primary-description-container") or card.location
@@ -137,7 +192,7 @@ class LinkedInProvider(SeleniumProvider):
             if any(term in normalize(text(item, ".description__job-criteria-subheader")) for term in ["seniority", "experiencia"]):
                 seniority = text(item, ".description__job-criteria-text")
         return Job(source=self.name, externalId=card.id, title=card.title, company=card.company,
-                   description=text(page, self.detail_selector)[:30000], requirements=[], location=(location or "Não informada")[:200],
+                   description=self.description(page)[:30000], requirements=[], location=(location or "Não informada")[:200],
                    workMode=mode(location + " " + text(page, ".topcard__workplace-type")), seniority=level(seniority or card.title), url=card.url, area="Outros")
 
 

@@ -17,7 +17,7 @@ def test_platform_parsing_pagination_and_dedup(provider, prefix):
     folder = Path(__file__).parent / "fixtures"
     listing = BeautifulSoup((folder / f"{prefix}-search.html").read_text(), "html.parser")
     detail = BeautifulSoup((folder / f"{prefix}-detail.html").read_text(), "html.parser")
-    reader.visit.side_effect = lambda url, selector: listing if ("/search/" in url or "/jobs?" in url) else detail
+    reader.visit.side_effect = lambda url, selector, **kwargs: listing if ("/search/" in url or "/jobs?" in url) else detail
     collector = provider(browser)
     search = JobSearch(keywords='"Backend" AND "Java"', location="São Paulo", workModes=["REMOTE"], seniorities=[])
     result = collector.collect(search)
@@ -39,3 +39,49 @@ def test_malicious_link_and_unrecognized_page_never_become_fake_results():
     reader.visit.return_value = page
     with pytest.raises(AppError, match="listagem"):
         LinkedInProvider(browser).collect(JobSearch(keywords="Java", location="Brasil", workModes=[], seniorities=[]))
+
+
+def sdui_fixture(name):
+    return BeautifulSoup((Path(__file__).parent / "fixtures" / f"linkedin-sdui-{name}.html").read_text(), "html.parser")
+
+
+def test_authenticated_sdui_uses_component_ids_without_duplicate_or_selected_text():
+    provider = LinkedInProvider(Mock())
+    cards = provider.cards(sdui_fixture("search"))
+    assert len(cards) == 2
+    assert cards[0].id == "1234567890"
+    assert cards[0].title == "Backend Java Jr"
+    assert cards[0].company == "Empresa de teste"
+    assert cards[0].url == "https://www.linkedin.com/jobs/view/1234567890/"
+    assert cards[1].location == "Curitiba (Híbrido)"
+
+
+def test_sdui_description_includes_sibling_lists_but_not_profile_or_company_text():
+    provider = LinkedInProvider(Mock())
+    card = provider.cards(sdui_fixture("search"))[0]
+    page = sdui_fixture("detail")
+    job = provider.detail(card, page)
+    assert "Java e Spring" in job.description
+    assert "integrações com PostgreSQL" in job.description
+    assert "Docker e Git" in job.description
+    assert "Informação privada" not in job.description
+    assert "Texto institucional" not in job.description
+    assert job.workMode == "REMOTE" and job.seniority == "JUNIOR"
+    assert provider.detail_ready(page, "https://www.linkedin.com/jobs/search-results/", card)
+
+
+def test_sdui_waits_for_the_requested_job_instead_of_accepting_stale_detail():
+    provider = LinkedInProvider(Mock())
+    card = provider.cards(sdui_fixture("search"))[0]
+    page = sdui_fixture("detail")
+    page.select_one('a[href*="/jobs/view/"]')["href"] = "https://www.linkedin.com/jobs/view/9876543210/"
+    assert not provider.detail_ready(page, card.url, card)
+    page.select_one("a").decompose()
+    assert provider.detail_ready(page, card.url, card)
+    assert not provider.detail_ready(page, "https://www.linkedin.com/jobs/view/9876543210/", card)
+
+
+def test_company_only_expandable_box_is_not_a_job_description():
+    provider = LinkedInProvider(Mock())
+    page = BeautifulSoup('<section><h2>Sobre a empresa</h2><span data-testid="expandable-text-box">Institucional</span></section>', "html.parser")
+    assert provider.description(page) == ""

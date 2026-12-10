@@ -1,5 +1,5 @@
 import os
-from unittest.mock import Mock
+from unittest.mock import Mock, PropertyMock
 from urllib.parse import quote
 
 import pytest
@@ -72,6 +72,22 @@ def test_expiry_concurrency_and_no_confirmation_on_unrelated_site():
     manager.expire()
     assert manager.state == "CLOSED"
     fake.quit.assert_called_once()
+
+
+def test_detail_predicate_waits_past_a_present_but_incomplete_container():
+    fake = driver("https://www.linkedin.com/jobs/view/123/", "")
+    stale = '<main class="placeholder">Carregando</main>'
+    complete = '<main class="placeholder" data-complete="true">Descrição correta</main>'
+    source = PropertyMock(side_effect=[stale, complete, complete])
+    type(fake).page_source = source
+    manager = BrowserManager(factory=lambda: fake)
+    try:
+        with manager.collection() as browser:
+            page = browser.visit(fake.current_url, ".placeholder", ready=lambda page, url: bool(page.select_one("[data-complete]")))
+        assert "Descrição correta" in page.get_text()
+        assert source.call_count == 3
+    finally:
+        manager.close()
 
 
 @pytest.mark.selenium

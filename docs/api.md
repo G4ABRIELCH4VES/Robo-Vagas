@@ -90,6 +90,8 @@ Use `source=indeed` para a outra plataforma. `linkedin_indeed` é uma opção do
 
 A fonte LinkedIn aplica modalidade também na URL; ambas são filtradas pelo motor após a extração. Senioridade é lida do detalhe quando disponível ou do título; modalidade usa rótulos explícitos. Informação ausente é `UNSPECIFIED`, não um requisito ou modalidade presumida. Filtros estritos podem descartar vagas sem esses dados. A extração textual usa requisitos vazios quando a plataforma não os estrutura.
 
+O LinkedIn aceita tanto os cartões tradicionais quanto o layout autenticado SDUI, que identifica vagas por `componentkey`. No SDUI, o coletor aguarda o detalhe da vaga solicitada e reúne os parágrafos e listas da seção “Sobre a vaga”, sem incluir o texto da empresa ou do perfil. Os testes usam HTML sintético sanitizado; páginas e dados da sessão pessoal não são versionados.
+
 503 indica Selenium indisponível/ocupado, timeout, login/verificação/bloqueio ou layout inesperado. Uma busca conjunta parcialmente bem-sucedida retorna as vagas disponíveis e o aviso em `lastError`; ambas falhando retornam 503. Um resultado zero só é tratado como sucesso se houver indicação reconhecida de nenhuma vaga. O provedor não substitui falhas por demonstração.
 
 ## Acesso manual ao navegador

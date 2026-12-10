@@ -34,7 +34,7 @@ services:
       SE_START_NO_VNC: 'true'
       SE_VNC_PASSWORD: ${SELENIUM_VNC_PASSWORD:?Execute python3 scripts/setup_env.py}
     healthcheck:
-      test: ["CMD", "/opt/bin/check-grid.sh", "--host", "0.0.0.0", "--port", "4444"]
+      test: ["CMD-SHELL", "curl -fsS --max-time 4 http://127.0.0.1:4444/status | jq -e '.value.nodes | length > 0 and all(.[]; .availability == \"UP\")' >/dev/null"]
       interval: 10s
       timeout: 5s
       retries: 15
