@@ -70,6 +70,11 @@ async function mockApi(page, { profiles = [], active = '', saveGate, runGate, li
     }
     if(path.endsWith('/analyses')) return respond(data.analyses);
     if(path === '/api/applications') return respond(data.applications);
+    if(path.startsWith('/api/applications/') && path.endsWith('/resume/regenerate')) {
+      const application=data.applications.find(a=>path.split('/')[3]===a.id);
+      Object.assign(application,{automaticRequested:false,submissionNote:'Currículo atualizado com os dados atuais.'});
+      return respond(application);
+    }
     if(path.startsWith('/api/applications/') && path.endsWith('/submit')) {
       const application=data.applications.find(a=>path.split('/')[3]===a.id);
       Object.assign(application,{status:'SUBMISSION_UNKNOWN',submissionNote:'Confirme o envio no LinkedIn antes de repetir.'});
@@ -119,6 +124,45 @@ test('shows confirmed and uncertain sends separately and blocks replay of uncert
   await expect(page.getByText('Confirme o envio no LinkedIn antes de repetir.',{exact:true})).toBeVisible();
   await expect(page.getByRole('button',{name:'Tentar envio automático',exact:true})).toHaveCount(0);
   expect(data.writes.filter(w=>w.path.endsWith('/submit'))).toHaveLength(1);
+});
+
+test('preserves fixed resume information across profile editing',async({page})=>{
+  const profile=candidate();
+  profile.profile.summary='Formação e projetos verdadeiros.';
+  profile.profile.languages=['Português - nativo','Inglês - básico'];
+  profile.profile.links=['https://github.com/example','https://www.linkedin.com/in/example'];
+  profile.profile.projects=['Projeto A | Java\nAPI com testes.\nhttps://github.com/example/a','Projeto B | Python\nAplicação de estudo.'];
+  profile.profile.experiences=['Atividade acadêmica\nDesenvolvimento de API.','Outro trabalho\nAtendimento.'];
+  const data=await mockApi(page,{profiles:[profile],active:candidateId});
+  await ready(page);
+  await page.locator('[data-profile-step="1"]').click();
+  await expect(page.locator('#candidate-summary')).toHaveValue(profile.profile.summary);
+  await expect(page.locator('#candidate-links')).toHaveValue(profile.profile.links.join('\n'));
+  await expect(page.locator('#candidate-languages')).toHaveValue(profile.profile.languages.join('\n'));
+  await page.locator('#candidate-summary').fill('Base profissional revisada pelo candidato.');
+  await lastStep(page);
+  await page.locator('#profile-save').click();
+  await expect(page).toHaveURL(/#robot$/);
+  expect(data.profiles[0].profile.summary).toBe('Base profissional revisada pelo candidato.');
+  expect(data.profiles[0].profile.links).toEqual(profile.profile.links);
+  expect(data.profiles[0].profile.languages).toEqual(profile.profile.languages);
+  expect(data.profiles[0].profile.projects).toEqual(profile.profile.projects);
+  expect(data.profiles[0].profile.experiences).toEqual(profile.profile.experiences);
+});
+
+test('previews current resume separately and only regenerates pending applications',async({page})=>{
+  const applications=[
+    {id:'draft-app',title:'Backend Java',company:'Empresa teste',status:'AWAITING_ACTION',score:43,url:'https://example.com/jobs/1'},
+    {id:'sent-app',title:'Backend Python',company:'Outra empresa',status:'SENT',score:50,url:'https://example.com/jobs/2'},
+  ];
+  const data=await mockApi(page,{profiles:[candidate()],active:candidateId,applications});
+  await ready(page,'#applications');
+  await expect(page.getByRole('link',{name:'Prévia com dados atuais ↗',exact:true})).toHaveCount(2);
+  await expect(page.locator('a[href="/api/applications/draft-app/resume-preview.pdf"]')).toHaveAttribute('target','_blank');
+  await expect(page.getByRole('button',{name:'Atualizar currículo',exact:true})).toHaveCount(1);
+  await page.getByRole('button',{name:'Atualizar currículo',exact:true}).click();
+  await expect(page.locator('#message')).toContainText('versão anterior foi preservada');
+  expect(data.writes.map(w=>w.path)).toEqual(['/api/applications/draft-app/resume/regenerate']);
 });
 
 test('guides a new profile through validation, preferences, saving and a search', async ({ page }) => {

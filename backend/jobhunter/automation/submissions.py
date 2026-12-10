@@ -7,12 +7,14 @@ class SubmissionService:
     def __init__(self, service):
         self.service = service
 
-    def submit(self, application_id):
+    def submit(self, application_id, automatic=False):
         service = self.service
         with service.store.database.connection() as connection:
             application = service.store.get_application(application_id, connection, lock=True)
             if not application:
                 raise AppError(404, "Candidatura não encontrada.")
+            if automatic and (not application.automaticRequested or application.automaticAttemptedAt or application.resumeReviewPending):
+                return application
             if application.status != "AWAITING_ACTION":
                 raise AppError(
                     409,
@@ -58,7 +60,7 @@ class SubmissionService:
                 coverLetter=application.coverLetter,
             )
             application = application.model_copy(
-                update={"status": "SUBMITTING", "automaticAttemptedAt": now()}
+                update={"status": "SUBMITTING", "automaticAttemptedAt": now(),'resumeReviewPending':False}
             )
             connection.execute(
                 "UPDATE applications SET document=%s WHERE id=%s",

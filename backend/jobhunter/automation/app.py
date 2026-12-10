@@ -128,6 +128,15 @@ def create_app(database=None, profiles=None, jobs=None, scheduler=True):
         return Response(render_pdf(service.resume(application_id)), media_type="application/pdf",
                         headers={"Content-Disposition": f"attachment; filename=curriculo-{application_id}.pdf"})
 
+    @app.get('/api/applications/{application_id}/resume-preview.pdf')
+    def preview(application_id: UUID):
+        return Response(render_pdf(service.preview_resume(application_id)),media_type='application/pdf',
+                        headers={'Content-Disposition':'inline; filename=curriculo-previa.pdf','Cache-Control':'no-store'})
+
+    @app.post('/api/applications/{application_id}/resume/regenerate')
+    def regenerate(application_id: UUID):
+        return service.regenerate_resume(application_id)
+
     @app.get("/api/applications/{application_id}/history")
     def history(application_id: UUID):
         return service.history(application_id)

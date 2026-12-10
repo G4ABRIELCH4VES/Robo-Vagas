@@ -69,6 +69,16 @@ A fonte é sempre `manual` e o cliente não pode conceder permissão de envio au
 
 ## Registrar envio já realizado
 
+### Prévia e atualização de currículo
+
+- `GET /api/applications/{id}/resume-preview.pdf`: PDF com perfil atual e contexto da vaga; leitura sem persistência e resposta `no-store`.
+- `POST /api/applications/{id}/resume/regenerate`: bloqueia a candidatura e permite atualização apenas em `AWAITING_ACTION`; cria snapshot com UUID novo, mantém o snapshot anterior e registra evento. Não muda status para enviado nem repete tentativas. `automaticRequested` fica falso e `resumeReviewPending` verdadeiro; buscas seguintes e workers que já haviam selecionado a candidatura respeitam a suspensão. Uma tentativa explícita pelo usuário pode liberar o envio após revisão, sujeita à autorização global atual.
+- `GET /api/applications/{id}/resume.pdf`: continua retornando o snapshot associado à candidatura, sem incorporar silenciosamente edições posteriores do perfil.
+
+Os campos opcionais `profile.summary`, `profile.languages` e `profile.links` assumem valores vazios em perfis anteriores. Links aceitam somente HTTP(S), até cinco, sem credenciais na URL. `profile.skills` continua sendo a lista de hard skills; `profile.qualities` é a lista de soft skills. Os nomes existentes são mantidos para compatibilidade. No formulário, experiências e projetos são blocos separados por linha vazia; título, descrição e link podem ocupar linhas dentro do mesmo item. A API continua usando listas de strings e preserva quebras internas.
+
+Snapshots antigos recebem `templateVersion: classic`; snapshots novos usam `targeted-v1`, além de `summary`, `languages`, `links` e `targetCompany`. A base factual é validada contra o perfil. O gerador prioriza competências mencionadas na vaga, reconhece aliases como Spring Boot/Springboot e adiciona uma base complementar relacionada à área; prioriza itens de projetos/experiências com maior correspondência e limita a quantidade exibida. Os textos dos projetos e experiências são preservados, sem inventar resultados ou responsabilidades. A nota de cobertura continua medindo menções no anúncio, não o número de competências exibidas no PDF.
+
 Envio opcional: `POST /api/applications/APPLICATION_ID/submit` revalida autorização atual, critérios da vaga e currículo factual antes de iniciar. O serviço de automação chama `POST /api/jobs/JOB_ID/submit` com o snapshot da candidatura. Na interface local, ambas as rotas passam pelo Nginx; o Grid e a aplicação devem continuar limitados a localhost.
 
 Quando `automaticApplications=true`, candidaturas selecionadas recebem `automaticRequested=true`. Uma fila independente da busca processa uma por vez a cada 15 segundos, somente com o navegador `READY` e desocupado. Candidaturas não autorizadas não ocupam o início da fila. Uma nova busca pode autorizar candidaturas existentes ainda não tentadas; tentativas anteriores exigem ação explícita.

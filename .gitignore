@@ -4,6 +4,7 @@
 .vscode/
 *.log
 tmp/
+output/pdf/
 .tools/
 __pycache__/
 .playwright-mcp/
