@@ -24,12 +24,14 @@ jobs:
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-      - name: Set up Java 21 and Maven cache
-        uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
+      - name: Set up Python 3.13 and uv
+        uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
         with:
-          distribution: temurin
-          java-version: '21'
-          cache: maven
+          version: '0.12.17'
+          python-version: '3.13'
+          enable-cache: true
+      - name: Install locked Python dependencies
+        run: uv sync --frozen
       - name: Set up Node.js 22
         uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
@@ -39,20 +41,21 @@ jobs:
           node --check frontend/app.js
           node --check frontend/multiselect.js
           node --check frontend/profile-wizard.js
+          node --check frontend/browser-access.js
+          python3 scripts/setup_env.py
+          uv run ruff check backend scripts/setup_env.py
           python3 -m py_compile scripts/smoke.py
           docker compose config --quiet
           IMAGE_PREFIX=ghcr.io/example/jobhunter IMAGE_TAG=sha-ci docker compose -f compose.yml -f compose.registry.yml config --quiet
           docker info > /dev/null
       - name: Run unit and PostgreSQL integration tests
-        run: ./mvnw --batch-mode --no-transfer-progress verify
+        run: uv run pytest -m "not selenium" --junitxml=test-results/python.xml --cov=jobhunter --cov-report=xml:test-results/coverage.xml
       - name: Upload test reports
         if: always()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: test-reports
-          path: |
-            **/target/surefire-reports/
-            **/target/failsafe-reports/
+          path: test-results/
           if-no-files-found: warn
           retention-days: 14
 
@@ -99,28 +102,33 @@ jobs:
       COMPOSE_PROJECT_NAME: jobhunter-ci
       FRONTEND_PORT: '18080'
       SELENIUM_PORT: '14444'
+      SELENIUM_VIEW_PORT: '17900'
       ROBOT_POLL_MS: '3600000'
     steps:
       - name: Check out source
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
+      - name: Prepare local test configuration
+        run: python3 scripts/setup_env.py
       - name: Build and start the complete environment
         run: docker compose up -d --build --wait --wait-timeout 180
       - name: Verify frontend and application flow
         run: |
           curl --fail --silent --show-error --output /dev/null http://127.0.0.1:18080/
           python3 scripts/smoke.py http://127.0.0.1:18080
-      - name: Set up Java 21 for the Selenium smoke
-        uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
+      - name: Set up Python and uv for the Selenium smoke
+        uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
         with:
-          distribution: temurin
-          java-version: '21'
-          cache: maven
-      - name: Verify the Java Selenium client against real Chromium
+          version: '0.12.17'
+          python-version: '3.13'
+          enable-cache: true
+      - name: Verify the Python Selenium client against real Chromium
         env:
           SELENIUM_TEST_URL: http://127.0.0.1:14444
-        run: ./mvnw --batch-mode --no-transfer-progress -pl job-service -am -Dtest=SeleniumBrowserSmokeTest -Dsurefire.failIfNoSpecifiedTests=false test
+        run: |
+          uv sync --frozen
+          uv run pytest -m selenium -q --junitxml=test-results/selenium.xml
       - name: Export tested images for delivery
         if: github.event_name == 'push' && github.ref == 'refs/heads/main'
         run: |
@@ -155,7 +163,7 @@ jobs:
             tmp/ci/compose.log
             tmp/smoke-result.json
             tmp/smoke-resume.pdf
-            job-service/target/surefire-reports/
+            test-results/
           retention-days: 14
       - name: Remove the isolated CI environment
         if: always()

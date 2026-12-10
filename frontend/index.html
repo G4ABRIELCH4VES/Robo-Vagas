@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1">
   <meta name="theme-color" content="#152e30"><title>JobHunter · Sua próxima oportunidade</title>
-  <link rel="icon" href="/favicon.svg" type="image/svg+xml"><link rel="stylesheet" href="/styles.css"><link rel="stylesheet" href="/forms.css?v=checkbox-selects"><link rel="stylesheet" href="/guidance.css"><script type="module" src="/app.js?v=selenium-sources"></script>
+  <link rel="icon" href="/favicon.svg" type="image/svg+xml"><link rel="stylesheet" href="/styles.css"><link rel="stylesheet" href="/forms.css?v=checkbox-selects"><link rel="stylesheet" href="/guidance.css"><script type="module" src="/app.js?v=python-browser-access"></script>
 </head>
 <body>
 <a class="skip-link" href="#main-content">Pular para o conteúdo</a>
@@ -193,6 +193,14 @@
     <section id="view-robot" aria-labelledby="robot-heading" class="view" hidden>
       <div class="page-heading"><div><p class="eyebrow">NO SEU RITMO</p><h1 id="robot-heading">Vamos encontrar suas vagas</h1><p>Escolha onde procurar e clique em salvar e buscar vagas.</p></div></div>
       <div class="panel"><h2>Vagas que o robô deve procurar</h2><p id="robot-search-summary" class="explanation">Cadastre seu perfil para definir as vagas desejadas.</p><a class="button secondary" href="#profile">Escolher tipos de vaga ↗</a></div>
+      <section class="panel browser-access" aria-labelledby="browser-heading">
+        <h2 id="browser-heading">Acesso ao LinkedIn e Indeed</h2>
+        <p class="explanation">Se a plataforma pedir login ou verificação, conclua o acesso no navegador abaixo. A busca aguarda sua ação e só retoma quando você confirmar.</p>
+        <ol><li>Clique em <strong>Preparar navegador</strong> e depois em <strong>Abrir janela</strong>.</li><li>No navegador, acesse LinkedIn e Indeed normalmente e conclua as verificações solicitadas pelos sites.</li><li>Volte aqui, clique em <strong>Concluí o acesso</strong> e execute a busca novamente.</li></ol>
+        <p id="browser-state" role="status">Consultando navegador…</p>
+        <div class="browser-access__actions"><button type="button" class="button secondary" data-browser-action="open">Preparar navegador</button><button type="button" id="browser-copy-password" class="button secondary">Copiar senha do visualizador</button><a id="browser-viewer" class="button primary" target="_blank" rel="noopener noreferrer" hidden>Abrir janela ↗</a><button type="button" class="button primary" data-browser-action="ready">Concluí o acesso</button><button type="button" class="button secondary" data-browser-action="close">Encerrar acesso</button></div>
+        <p class="hint">O visualizador local tem uma senha própria. Use <strong>Copiar senha do visualizador</strong> e cole na janela quando solicitado; ela também está em SELENIUM_VNC_PASSWORD no arquivo .env. Sua senha dos sites é digitada somente no navegador. Encerrar o acesso descarta a sessão; se a plataforma continuar bloqueando, a coleta permanece indisponível.</p>
+      </section>
       <div id="robot-next-step" class="search-next"><strong>Seu próximo passo</strong><p>Confira seu perfil e escolha as plataformas para procurar vagas reais.</p></div>
       <div class="panel robot-panel"><div class="robot-status"><span class="robot-icon" aria-hidden="true">↗</span><div><h2 id="robot-state">Pausado</h2><p id="robot-description">Pronto para a próxima busca.</p></div></div>
         <form id="robot-form" class="form-grid">

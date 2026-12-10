@@ -91,3 +91,17 @@ Use `source=indeed` para a outra plataforma. `linkedin_indeed` é uma opção do
 A fonte LinkedIn aplica modalidade também na URL; ambas são filtradas pelo motor após a extração. Senioridade é lida do detalhe quando disponível ou do título; modalidade usa rótulos explícitos. Informação ausente é `UNSPECIFIED`, não um requisito ou modalidade presumida. Filtros estritos podem descartar vagas sem esses dados. A extração textual usa requisitos vazios quando a plataforma não os estrutura.
 
 503 indica Selenium indisponível/ocupado, timeout, login/verificação/bloqueio ou layout inesperado. Uma busca conjunta parcialmente bem-sucedida retorna as vagas disponíveis e o aviso em `lastError`; ambas falhando retornam 503. Um resultado zero só é tratado como sucesso se houver indicação reconhecida de nenhuma vaga. O provedor não substitui falhas por demonstração.
+
+## Acesso manual ao navegador
+
+| Método | Caminho | Operação |
+| --- | --- | --- |
+| GET | /api/browser | Estado CLOSED/READY/MANUAL, origem, atividade, tempo e URL local do visualizador |
+| POST | /api/browser/open | Preparar acesso manual mantendo a página; não navega para contornar bloqueios |
+| POST | /api/browser/ready | Confirmar intervenção humana; recusa gates reconhecidos |
+| POST | /api/browser/close | Encerrar e descartar sessão |
+| GET | /api/browser/viewer-password | Senha do visualizador local, com no-store e restrição de origem |
+
+Credenciais dos sites são digitadas no Chromium, sem endpoint para recebê-las. MANUAL impede novas navegações até confirmação explícita. Confirmação recusada retorna 409. A sessão pertence ao workspace local; não é um mecanismo multiusuário. Uma plataforma que continue negando acesso permanece indisponível.
+
+O backend é Python/FastAPI; os endpoints e Problem Detail foram mantidos. Validação retorna 400, conflito 409 e dependência 503. `/actuator/health` foi preservado por compatibilidade e inclui `runtime: python`.

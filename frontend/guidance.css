@@ -32,6 +32,10 @@
 .search-next { background: #eaf2df; border: 1px solid #d4e3c5; border-radius: 10px; padding: 18px 20px; margin-bottom: 22px; }
 .search-next p { color: #526f40; font-size: 13px; margin: 5px 0 0; }
 .source-help { background: #f4f7ee; border-radius: 8px; padding: 14px 16px; margin: 0; font-size: 13px; color: #5d6c51; line-height: 1.7; }
+.browser-access ol { padding-left: 20px; color: #52664d; font-size: 13px; line-height: 1.9; }
+.browser-access__actions { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 18px; }
+.browser-access #browser-state { background: #eef4e7; border-radius: 8px; padding: 12px; font-size: 13px; color: #42643b; }
+.browser-access .hint { overflow-wrap: anywhere; }
 .robot-submit { display: flex; flex-wrap: wrap; gap: 12px; }
 .robot-submit .primary { min-width: 190px; }
 .scheduled-controls { margin-top: 22px; border-top: 1px solid var(--line); padding-top: 12px; }

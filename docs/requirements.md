@@ -6,13 +6,13 @@ Fontes: `01_diagrama_de_classes.pdf` (2 páginas), `02_diagrama_de_casos_de_uso.
 
 | Classe do diagrama | Implementação |
 | --- | --- |
-| Candidato, PerfilProfissional, Preferencias | Candidate, ProfessionalProfile, Preferences; profile-service |
+| Candidato, PerfilProfissional, Preferencias | Candidate/ProfessionalProfile/Preferences (Pydantic); serviço Python de perfis |
 | PlataformaEmprego, Vaga | JobProvider e Job; job-service |
-| RoboBusca | Robot, RobotService, CycleService e RobotScheduler |
-| InteligenciaArtificial | MatchingStrategy e ResumeComposer; implementações atuais determinísticas |
+| RoboBusca | Robot, AutomationService e loop de lifespan |
+| InteligenciaArtificial | MatchingStrategy e compose_resume; implementações determinísticas |
 | AnaliseCompatibilidade | Analysis |
-| Curriculo | ResumeDocument, VerifiedResumeComposer e PdfResumeRenderer |
-| Candidatura | JobApplication, ApplicationStatus e HistoryEvent |
+| Curriculo | Resume, compose_resume/verify_resume e render_pdf |
+| Candidatura | Application, transições validadas e History |
 
 A UML é conceitual: os limites dos serviços agrupam responsabilidades e as associações entre bancos são representadas por UUID/HTTP.
 
@@ -50,3 +50,5 @@ A UML é conceitual: os limites dos serviços agrupam responsabilidades e as ass
 - RN08: coleta pública por Selenium nas plataformas e API Arbeitnow; bloqueios e login são informados. Envio continua manual.
 - RN09: agendamento continua enquanto RUNNING; a decisão de encerrar é do candidato.
 
+
+Backend ativo: Python 3.13/FastAPI. O acesso manual ao Selenium permite concluir login/verificação; automação aguarda e não resolve proteções por conta própria. A migração preserva SQL, contratos e documentos existentes.

@@ -5,3 +5,8 @@ tmp
 .tools
 frontend
 *.pdf
+.venv
+.pytest_cache
+.ruff_cache
+frontend-tests
+backend/tests

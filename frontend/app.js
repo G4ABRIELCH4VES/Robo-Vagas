@@ -1,10 +1,12 @@
 import { initCheckboxSelects, setCheckboxValues, resetCheckboxSelects, closeCheckboxSelects } from './multiselect.js';
 import { ProfileWizard } from './profile-wizard.js';
+import { BrowserAccess } from './browser-access.js';
 
 initCheckboxSelects();
 const $ = (selector) => document.querySelector(selector);
 const state = { candidateId: localStorage.getItem('jobhunter.candidate') || '', candidates: [], analyses: [], applications: [], robot: null, view:'overview', loading:true, saving:false, robotBusy:false, searching:false };
 const profileWizard = new ProfileWizard($('#profile-form'));
+const browserAccess = new BrowserAccess({api,onMessage:message,onChange:syncControls});
 const labels = { overview:'Visão geral', opportunities:'Oportunidades', applications:'Candidaturas', profile:'Meu perfil', robot:'Meu robô' };
 const statusLabels = { AWAITING_ACTION:'Aguardando sua ação', SENT:'Enviada', INTERVIEW:'Em entrevista', REJECTED:'Não selecionada', HIRED:'Contratado', WITHDRAWN:'Retirada' };
 const robotLabels = { PAUSED:'Pausado', RUNNING:'Em busca', STOPPED:'Encerrado' };
@@ -58,7 +60,7 @@ async function route() {
   });
   $('#page-label').textContent=labels[selected];
   document.title=labels[selected]+' · JobHunter';
-  if(selected==='robot') renderRobot(true);
+  if(selected==='robot') { renderRobot(true); browserAccess.refresh(); }
   if(changed) {
     const heading=$('#view-'+selected+' h1');
     heading.tabIndex=-1; heading.focus({preventScroll:true});
@@ -120,7 +122,7 @@ function renderGuidance() {
   for(const [id,done] of [['guide-profile',hasProfile],['guide-search',searched],['guide-results',state.applications.length>0]]) $('#'+id).classList.toggle('is-complete',done);
 }
 function syncControls() {
-  const busy=state.loading||state.saving||state.robotBusy;
+  const busy=state.loading||state.saving||state.robotBusy||browserAccess.busy;
   $('#candidate-select').disabled=busy;
   $('#new-candidate').disabled=busy;
   $('#new-candidate').hidden=!state.candidateId;
@@ -129,8 +131,10 @@ function syncControls() {
   $('#robot-form').inert=busy||!state.candidateId;
   $('#robot-form').setAttribute('aria-busy',String(busy));
   $('#robot-search').textContent=state.searching?'Procurando vagas…':'Salvar e buscar vagas →';
+  $('#robot-search').disabled=busy||browserAccess.waiting||!state.candidateId;
+  browserAccess.setBusy(state.loading||state.saving||state.robotBusy);
   for(const button of document.querySelectorAll('.run-button')) {
-    button.disabled=busy||!state.candidateId;
+    button.disabled=busy||!state.candidateId||(browserAccess.waiting&&state.robot?.source.startsWith('linkedin'))||(browserAccess.waiting&&state.robot?.source==='indeed');
     button.textContent=state.searching?'Procurando vagas…':'Buscar vagas agora';
     button.setAttribute('aria-busy',String(state.searching));
   }
@@ -245,7 +249,7 @@ async function robotActivity(task, searching=false) {
   const id=requireCandidate();
   state.robotBusy=true; state.searching=searching; syncControls();
   try { await task(id); }
-  finally { state.robotBusy=false; state.searching=false; syncControls(); }
+  finally { state.robotBusy=false; state.searching=false; syncControls(); browserAccess.refresh(); }
 }
 async function searchNow(configuration) {
   await robotActivity(async id=>{
@@ -324,4 +328,5 @@ await action(null,async()=>{
   finally { state.loading=false;syncControls(); }
 });
 setInterval(()=>{if(state.candidateId&&!document.hidden) refresh().catch(error=>message(error.message,true));},15000);
+setInterval(()=>{if(state.view==='robot'&&!document.hidden) browserAccess.refresh();},5000);
 

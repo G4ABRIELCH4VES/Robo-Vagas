@@ -19,6 +19,7 @@ function deferred() {
 async function mockApi(page, { profiles = [], active = '', saveGate, runGate, listedProfiles } = {}) {
   const data = {
     profiles: structuredClone(profiles), writes: [], analyses: [],
+    browser: {state:'CLOSED',site:null,busy:false,remainingSeconds:0,viewerUrl:'http://localhost:7900/vnc.html?autoconnect=true&resize=scale'},
     robot: { candidateId: active, state: 'PAUSED', intervalMinutes: 60, source: 'linkedin_indeed', lastRun: null, nextRun: null, lastError: null, lastScanned: 0, lastSelected: 0 }
   };
   await page.addInitScript(id => { if(id) localStorage.setItem('jobhunter.candidate', id); }, active);
@@ -27,6 +28,12 @@ async function mockApi(page, { profiles = [], active = '', saveGate, runGate, li
     const body = method === 'POST' || method === 'PUT' ? request.postDataJSON() : null;
     if(method !== 'GET') data.writes.push({ path, method, body });
     const respond = json => route.fulfill({ json });
+    if(path === '/api/browser') return respond(data.browser);
+    if(path === '/api/browser/viewer-password') return respond({password:'test-only-viewer-password'});
+    if(path.startsWith('/api/browser/')) {
+      data.browser.state = {open:'MANUAL',ready:'READY',close:'CLOSED'}[path.split('/').at(-1)];
+      return respond(data.browser);
+    }
     if(path === '/api/candidates' && method === 'GET') return respond(listedProfiles ?? data.profiles);
     if(path.startsWith('/api/candidates') && (method === 'POST' || method === 'PUT')) {
       if(saveGate) await saveGate.promise;
@@ -244,6 +251,39 @@ test('makes partial collection failures visible next to successful results', asy
   await expect(page.locator('#all-jobs')).toContainText('Backend Java de teste');
   await expect(page.locator('#message')).toContainText('Busca parcial');
   await expect(page.locator('#message')).toContainText('indeed: acesso bloqueado');
+});
+
+test('lets the user prepare, confirm and discard manual platform access', async ({ page }) => {
+  await page.addInitScript(() => { navigator.clipboard.writeText = async value => { window.testCopiedPassword = value; }; });
+  const data = await mockApi(page, { profiles: [candidate()], active: candidateId });
+  await ready(page, '#robot');
+  await page.locator('[data-browser-action="open"]').click();
+  await expect(page.locator('#browser-state')).toContainText('Aguardando seu acesso manual');
+  await expect(page.locator('#browser-viewer')).toBeVisible();
+  await expect(page.locator('#browser-viewer')).toHaveAttribute('href', /localhost:7900/);
+  await expect(page.locator('#robot-search')).toBeDisabled();
+  await page.locator('#browser-copy-password').click();
+  await expect(page.locator('#message')).toContainText('Senha do visualizador copiada');
+  expect(await page.evaluate(() => window.testCopiedPassword)).toBe('test-only-viewer-password');
+  await page.locator('[data-browser-action="ready"]').click();
+  await expect(page.locator('#browser-state')).toContainText('Disponível');
+  await expect(page.locator('#robot-search')).toBeEnabled();
+  await page.locator('[data-browser-action="close"]').click();
+  await expect(page.locator('#browser-state')).toContainText('não iniciado');
+  await expect(page.locator('#browser-viewer')).toBeHidden();
+  expect(data.writes.map(write => write.path)).toEqual(['/api/browser/open','/api/browser/ready','/api/browser/close']);
+});
+
+test('keeps a denied session paused after an unsuccessful manual confirmation', async ({ page }) => {
+  const data = await mockApi(page, { profiles: [candidate()], active: candidateId });
+  data.browser.state = 'MANUAL';
+  await page.route('**/api/browser/ready', route => route.fulfill({status:409,json:{detail:'A plataforma ainda mostra bloqueio. Conclua o acesso manualmente.'}}));
+  await ready(page, '#robot');
+  await expect(page.locator('[data-browser-action="ready"]')).toBeEnabled();
+  await page.locator('[data-browser-action="ready"]').click();
+  await expect(page.locator('#message')).toContainText('ainda mostra bloqueio');
+  await expect(page.locator('#robot-search')).toBeDisabled();
+  await expect(page.locator('#browser-state')).toContainText('Aguardando seu acesso manual');
 });
 
 test('saving settings does not search and periodic search uses the displayed source', async ({ page }) => {
