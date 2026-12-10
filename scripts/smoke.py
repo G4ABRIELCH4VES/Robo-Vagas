@@ -25,13 +25,26 @@ def main():
     sample = json.loads((ROOT / "docs/candidate.example.json").read_text())
     sample["name"] = "Candidato de teste local"
     sample["email"] = "smoke." + uuid.uuid4().hex + "@example.com"
+    token = "smoke" + uuid.uuid4().hex
+    sample["preferences"]["desiredKeywords"] = [token]
     candidate = request("POST", "/api/candidates", sample, 201)
     cid = candidate["id"]
     robot = "/api/robots/" + cid
     request("POST", "/api/candidates", sample, 409)
-    request("PUT", robot, {"intervalMinutes": 60, "source": "demo"})
+    for key, title, area, requirements in [
+        ("java1", "Backend Java teste", "Backend", ["Java", "Spring", "PostgreSQL"]),
+        ("java2", "Backend Java Cloud teste", "Backend", ["Java", "Spring", "Docker", "AWS"]),
+        ("qa", "QA Java teste", "QA", ["Java", "Selenium"]),
+        ("web", "Frontend teste", "Frontend", ["HTML", "CSS", "JavaScript"]),
+    ]:
+        request("POST", "/api/jobs", {"externalId": token+key, "title": title, "company": "Fixture CI " + token,
+            "description": token + " " + " ".join(requirements), "requirements": requirements,
+            "location": "Brasil", "workMode": "REMOTE", "seniority": "PLENO", "area": area,
+            "url": "https://example.com/ci/"+token+"/"+key}, 201)
+    request("POST", "/api/jobs/collect?source=demo", expected=400)
+    request("PUT", robot, {"intervalMinutes": 60, "source": "manual"})
     cycle = request("POST", robot + "/run")
-    assert cycle["lastScanned"] == 4 and cycle["lastSelected"] == 2, cycle
+    assert cycle["lastScanned"] >= 4 and cycle["lastSelected"] == 2, cycle
     analyses = request("GET", robot + "/analyses")
     assert any(a["job"]["area"] == "QA" and a["decision"] == "DISCARDED" for a in analyses)
     apps = request("GET", "/api/applications?candidateId=" + cid)
@@ -43,12 +56,12 @@ def main():
     assert set(resume["skills"]).issubset(sample["profile"]["skills"])
     pdf = request("GET", app + "/resume.pdf", raw=True)
     assert pdf.startswith(b"%PDF")
-    request("PATCH", app + "/status", {"status": "SENT", "receipt": "teste"}, 409)
+    request("PATCH", app + "/status", {"status": "SENT"}, 400)
     request("PATCH", app + "/status", {"status": "WITHDRAWN", "note": "Verificação local"})
     assert len(request("GET", app + "/history")) == 2
     external_id = "smoke-" + uuid.uuid4().hex
     job = {"externalId": external_id, "title": "Backend Java de teste local", "company": "Teste local " + external_id,
-           "description": "Java e Spring para um teste local.", "requirements": ["Java", "Spring"],
+           "description": token + " Java e Spring para um teste local.", "requirements": ["Java", "Spring"],
            "location": "Brasil", "workMode": "REMOTE", "seniority": "PLENO",
            "url": "https://example.com/test/" + external_id, "area": "Backend"}
     vacancy = request("POST", "/api/jobs", job, 201)

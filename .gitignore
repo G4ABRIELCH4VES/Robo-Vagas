@@ -6,3 +6,13 @@
 tmp/
 .tools/
 __pycache__/
+.playwright-mcp/
+.venv/
+.pytest_cache/
+.ruff_cache/
+htmlcov/
+.coverage
+test-results/
+frontend-tests/node_modules/
+frontend-tests/test-results/
+frontend-tests/playwright-report/

@@ -20,6 +20,26 @@ x-service: &service
   networks: [backend]
   mem_limit: 512m
 services:
+  selenium:
+    image: selenium/standalone-chromium:4.54.0-20261124
+    restart: unless-stopped
+    shm_size: 1gb
+    mem_limit: 1536m
+    ports: ["127.0.0.1:${SELENIUM_PORT:-4444}:4444", "127.0.0.1:${SELENIUM_VIEW_PORT:-7900}:7900"]
+    environment:
+      SE_NODE_MAX_SESSIONS: 1
+      SE_NODE_SESSION_TIMEOUT: 1800
+      SE_SESSION_REQUEST_TIMEOUT: 20
+      SE_START_VNC: 'true'
+      SE_START_NO_VNC: 'true'
+      SE_VNC_PASSWORD: ${SELENIUM_VNC_PASSWORD:?Execute python3 scripts/setup_env.py}
+    healthcheck:
+      test: ["CMD-SHELL", "curl -fsS --max-time 4 http://127.0.0.1:4444/status | jq -e '.value.nodes | length > 0 and all(.[]; .availability == \"UP\")' >/dev/null"]
+      interval: 10s
+      timeout: 5s
+      retries: 15
+      start_period: 30s
+    networks: [backend]
   profile-db:
     <<: *database
     environment:
@@ -52,8 +72,13 @@ services:
     environment:
       <<: *service-env
       DB_URL: jdbc:postgresql://job-db:5432/jobs
+      SELENIUM_URL: http://selenium:4444
+      SELENIUM_VIEW_URL: http://localhost:${SELENIUM_VIEW_PORT:-7900}/vnc.html?autoconnect=true&resize=scale
+      SELENIUM_VNC_PASSWORD: ${SELENIUM_VNC_PASSWORD:?Execute python3 scripts/setup_env.py}
+      SCRAPING_MAX_JOBS: ${SCRAPING_MAX_JOBS:-10}
     depends_on:
       job-db: {condition: service_healthy}
+      selenium: {condition: service_healthy}
   automation-service:
     <<: *service
     build: {context: ., args: {SERVICE: automation-service}}
