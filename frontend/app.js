@@ -77,7 +77,7 @@ function empty(title, description, link='#profile', linkLabel='Configurar meu pe
 }
 function jobCard(a) {
   const j=a.job;
-  return '<article class="job-card"><div class="card-top"><div class="company-avatar">'+esc(j.company.charAt(0))+'</div><div><div class="company-name">'+esc(j.company)+'</div><div class="source-tag">'+esc(j.source).toUpperCase()+'</div></div><span class="score '+(!a.selected && a.decision==='DISCARDED'?'discarded':'')+'">'+a.score+'% conexão</span></div><h3>'+esc(j.title)+'</h3><div class="job-meta"><span>⌖ '+esc(j.location)+'</span><span>·</span><span>'+esc(modeLabels[j.workMode]||j.workMode)+'</span><span>·</span><span>'+esc(({ESTAGIO:'Estágio',JUNIOR:'Júnior',PLENO:'Pleno',SENIOR:'Sênior',LEAD:'Liderança',UNSPECIFIED:'Não informada'})[j.seniority]||j.seniority)+'</span></div><div class="tags">'+(j.requirements.length ? j.requirements.slice(0,4) : [j.area]).map(s=>'<span class="tag">'+esc(s)+'</span>').join('')+'</div><div class="card-bottom"><small>'+(a.decision==='SELECTED'?'Dentro das suas preferências':'Descartada pelas regras')+'</small><button data-analysis="'+esc(j.id)+'">Ver oportunidade ↗</button></div></article>';
+  return '<article class="job-card"><div class="card-top"><div class="company-avatar">'+esc(j.company.charAt(0))+'</div><div><div class="company-name">'+esc(j.company)+'</div><div class="source-tag">'+esc(j.source).toUpperCase()+'</div></div><span class="score '+(!a.selected && a.decision==='DISCARDED'?'discarded':'')+'">'+a.score+'% cobertura</span></div><h3>'+esc(j.title)+'</h3><div class="job-meta"><span>⌖ '+esc(j.location)+'</span><span>·</span><span>'+esc(modeLabels[j.workMode]||j.workMode)+'</span><span>·</span><span>'+esc(({ESTAGIO:'Estágio',JUNIOR:'Júnior',PLENO:'Pleno',SENIOR:'Sênior',LEAD:'Liderança',UNSPECIFIED:'Não informada'})[j.seniority]||j.seniority)+'</span></div><div class="tags">'+(j.requirements.length ? j.requirements.slice(0,4) : [j.area]).map(s=>'<span class="tag">'+esc(s)+'</span>').join('')+'</div><div class="card-bottom"><small>'+(a.decision==='SELECTED'?'Dentro das suas preferências':'Descartada pelas regras')+'</small><button data-analysis="'+esc(j.id)+'">Ver oportunidade ↗</button></div></article>';
 }
 function renderJobs() {
   const selected=state.analyses.filter(a=>a.decision==='SELECTED');
@@ -94,15 +94,15 @@ function renderJobs() {
 }
 function renderApplications() {
   $('#nav-count').textContent=state.applications.length;
-  $('#application-list').innerHTML=state.applications.length ? state.applications.map(a=>'<article class="panel application-card"><div class="company-avatar">'+esc(a.company.charAt(0))+'</div><div class="app-info"><h3>'+esc(a.title)+'</h3><p>'+esc(a.company)+' · '+a.score+'% de conexão</p></div><span class="status-tag">'+esc(statusLabels[a.status])+'</span><div class="app-actions"><a class="button secondary" href="/api/applications/'+esc(a.id)+'/resume.pdf" download>↓ Currículo PDF</a><button class="button secondary" data-history="'+esc(a.id)+'">Histórico</button><button class="button secondary" data-status="'+esc(a.id)+'">Atualizar</button>'+'<a class="button primary" href="'+esc(safeUrl(a.url))+'" target="_blank" rel="noopener noreferrer">Abrir vaga ↗</a>'+'</div></article>').join('') : empty('Uma candidatura de cada vez','As vagas selecionadas ganham um currículo personalizado e aparecem aqui.','#robot','Executar primeira busca');
+  $('#application-list').innerHTML=state.applications.length ? state.applications.map(a=>'<article class="panel application-card"><div class="company-avatar">'+esc(a.company.charAt(0))+'</div><div class="app-info"><h3>'+esc(a.title)+'</h3><p>'+esc(a.company)+' · '+a.score+'% de cobertura</p></div><span class="status-tag">'+esc(statusLabels[a.status])+'</span><div class="app-actions"><a class="button secondary" href="/api/applications/'+esc(a.id)+'/resume.pdf" download>↓ Currículo PDF</a><button class="button secondary" data-history="'+esc(a.id)+'">Histórico</button><button class="button secondary" data-status="'+esc(a.id)+'">Atualizar</button>'+'<a class="button primary" href="'+esc(safeUrl(a.url))+'" target="_blank" rel="noopener noreferrer">Abrir vaga ↗</a>'+'</div></article>').join('') : empty('Uma candidatura de cada vez','As vagas selecionadas ganham um currículo personalizado e aparecem aqui.','#robot','Executar primeira busca');
 }
 function renderRobot(config=false) {
   const r=state.robot;
   const preferences=state.candidates.find(c=>c.id===state.candidateId)?.preferences;
   $('#robot-search-summary').textContent=preferences
-    ? 'Cargos: '+(preferences.desiredRoles?.join(', ')||'qualquer cargo')
+    ? (preferences.careerTracks?.length ? 'Trilhas: '+preferences.careerTracks.map(track=>({BACKEND_JAVA_PYTHON:'Backend Java/Python: estágio e júnior',CYBERSECURITY_INTERNSHIP:'Cibersegurança: estágio',DATA_INTERNSHIP:'Dados: estágio'})[track]).join('; ')+'. ' : '')+'Cargos adicionais: '+(preferences.desiredRoles?.join(', ')||'sem restrição')
       +'. Palavras-chave: '+(preferences.desiredKeywords?.join(', ')||'sem restrição')
-      +'. Local da coleta: '+(preferences.locations[0]||state.candidates.find(c=>c.id===state.candidateId).city)+'. Áreas: '+(preferences.interestAreas.join(', ')||'todas')+'.'
+      +'. Local da coleta: '+(preferences.locations[0]||(preferences.careerTracks?.length?'sem restrição':state.candidates.find(c=>c.id===state.candidateId).city))+'. Áreas adicionais: '+(preferences.interestAreas.join(', ')||'sem restrição')+'.'
     : 'Cadastre seu perfil para definir as vagas desejadas.';
   $('#robot-state').textContent=robotLabels[r?.state] || 'Pausado';
   $('#robot-description').textContent=r?.lastError || (r?.state==='RUNNING' ? 'Próximo ciclo: '+date(r.nextRun) : 'Última busca: '+date(r?.lastRun));
@@ -213,7 +213,7 @@ $('#profile-form').addEventListener('submit',event=>{
     const submittedId=state.candidateId;
     const payload={name:form.get('name'),email:form.get('email'),phone:form.get('phone'),city:form.get('city'),
       profile:{education:form.get('education'),skills:csv(form.get('skills')),qualities:csv(form.get('qualities')),experiences:lines(form.get('experiences')),projects:lines(form.get('projects')),certifications:lines(form.get('certifications'))},
-      preferences:{desiredRoles:form.getAll('desiredRoles'),desiredKeywords:form.getAll('desiredKeywords'),interestAreas:form.getAll('interestAreas'),excludedAreas:form.getAll('excludedAreas'),locations:form.getAll('locations'),workModes:form.getAll('workModes'),seniorities:form.getAll('seniorities'),minimumScore:Number(form.get('minimumScore')),automaticApplications:form.get('automaticApplications')==='on'}};
+      preferences:{careerTracks:form.getAll('careerTracks'),desiredRoles:form.getAll('desiredRoles'),desiredKeywords:form.getAll('desiredKeywords'),interestAreas:form.getAll('interestAreas'),excludedAreas:form.getAll('excludedAreas'),locations:form.getAll('locations'),workModes:form.getAll('workModes'),seniorities:form.getAll('seniorities'),minimumScore:Number(form.get('minimumScore')),automaticApplications:form.get('automaticApplications')==='on'}};
     state.saving=true; syncControls();
     try {
       const candidate=await api('/api/candidates'+(submittedId?'/'+submittedId:''),{method:submittedId?'PUT':'POST',body:JSON.stringify(payload)});
@@ -296,7 +296,7 @@ document.addEventListener('click',event=>{
   const analysisButton=event.target.closest('[data-analysis]');
   if(analysisButton) {
     const a=state.analyses.find(a=>a.job.id===analysisButton.dataset.analysis);if(!a)return;
-    dialog(a.job.title,'<p><strong>'+esc(a.job.company)+'</strong> · '+a.score+'% de conexão</p><p>'+esc(a.reason)+'</p><h3>Descrição da vaga</h3><p>'+esc(a.job.description)+'</p><h3>Correspondências encontradas</h3><p>'+esc(a.matchedRequirements.join(', ')||'Nenhuma correspondência registrada.')+'</p><h3>Não encontrados</h3><p>'+esc(a.missingRequirements.join(', ')||'Nenhum item registrado.')+'</p><p class="hint">'+('Origem: '+esc(a.job.source))+'</p>');
+    dialog(a.job.title,'<p><strong>'+esc(a.job.company)+'</strong> · '+a.score+'% de cobertura</p><p>'+esc(a.reason)+'</p><h3>Descrição da vaga</h3><p>'+esc(a.job.description)+'</p><h3>Correspondências encontradas</h3><p>'+esc(a.matchedRequirements.join(', ')||'Nenhuma correspondência registrada.')+'</p><h3>Não encontrados</h3><p>'+esc(a.missingRequirements.join(', ')||'Nenhum item registrado.')+'</p><p class="hint">'+('Origem: '+esc(a.job.source))+'</p>');
   }
   const historyButton=event.target.closest('[data-history]');
   if(historyButton) action(historyButton,async()=>{

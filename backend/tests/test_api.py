@@ -132,3 +132,28 @@ def test_concurrent_cycles_cannot_create_duplicate_applications(database, candid
                 release.set()
             assert first.result(10).status_code == 200
         assert len(client.get("/api/applications", params={"candidateId": str(candidate.id)}).json()) == 1
+
+
+def test_career_tracks_collect_separately_and_create_one_application(database, candidate, job):
+    from jobhunter.models import CandidateInput
+    preferences = candidate.preferences.model_copy(update={
+        'careerTracks':['BACKEND_JAVA_PYTHON','CYBERSECURITY_INTERNSHIP','DATA_INTERNSHIP'],
+        'desiredRoles':[], 'desiredKeywords':[], 'interestAreas':[], 'excludedAreas':[],
+        'locations':[], 'workModes':[], 'seniorities':[], 'minimumScore':0,
+    })
+    candidate = candidate.model_copy(update={'preferences':preferences})
+    with TestClient(profiles_app(database('profiles'))) as client:
+        body = CandidateInput.model_validate(candidate.model_dump(exclude={'id'})).model_dump(mode='json')
+        result = client.post('/api/candidates', json=body)
+        assert result.status_code == 201
+        assert client.get(result.headers['location']).json()['preferences']['careerTracks'] == preferences.careerTracks
+    profiles, jobs = Mock(), Mock()
+    profiles.get.return_value = candidate
+    jobs.collect.return_value = [job.model_copy(update={'source':'linkedin', 'seniority':'JUNIOR'})]
+    with TestClient(automation_app(database('automation'), profiles, jobs, scheduler=False)) as client:
+        route = '/api/robots/' + str(candidate.id)
+        client.put(route, json={'source':'linkedin','intervalMinutes':60}).raise_for_status()
+        result = client.post(route+'/run')
+        assert result.status_code == 200 and result.json()['lastScanned'] == 1
+        assert jobs.collect.call_count == 3
+        assert len(client.get('/api/applications', params={'candidateId':str(candidate.id)}).json()) == 1

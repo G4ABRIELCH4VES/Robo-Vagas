@@ -80,6 +80,8 @@ Respostas relevantes: 400 para dados inválidos; 404 para recurso ausente; 409 p
 
 ## Coleta Selenium
 
+`preferences.careerTracks` é opcional e aceita `BACKEND_JAVA_PYTHON`, `CYBERSECURITY_INTERNSHIP` e `DATA_INTERNSHIP`. Perfis antigos usam uma lista vazia e mantêm as regras anteriores. Cada trilha gera uma consulta independente; resultados repetidos são deduplicados antes da análise. Backend exige contexto de servidor e Java/Python, aceitando estágio e júnior. Dados (análise, ciência, engenharia e BI) e cibersegurança aceitam somente estágio. Senioridade ausente não é presumida. Os filtros adicionais continuam valendo quando preenchidos; `minimumScore: 0` permite selecionar pelas trilhas sem usar a cobertura de habilidades como corte. Localizações vazias nas trilhas geram consulta sem localização imposta.
+
 ```bash
 curl -X POST 'http://localhost:8080/api/jobs/collect?source=linkedin' \
   -H 'Content-Type: application/json' \

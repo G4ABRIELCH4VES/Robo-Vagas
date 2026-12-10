@@ -5,6 +5,7 @@ import unicodedata
 from typing import Protocol
 from urllib.parse import urlsplit, urlunsplit
 
+from .career import match_track, searches
 from .models import Analysis, Candidate, Job, JobSearch, Resume
 from .web import AppError
 
@@ -35,6 +36,8 @@ def fingerprint(job: Job) -> str:
 
 
 def search_for(candidate: Candidate) -> JobSearch:
+    if candidate.preferences.careerTracks:
+        return searches(candidate)[0]
     def alternatives(values):
         terms = " OR ".join('"' + value.replace('"', " ").strip() + '"' for value in values)
         return f"({terms})" if len(values) > 1 else terms
@@ -47,6 +50,10 @@ def search_for(candidate: Candidate) -> JobSearch:
                      workModes=p.workModes, seniorities=p.seniorities)
 
 
+def searches_for(candidate: Candidate) -> list[JobSearch]:
+    return searches(candidate) if candidate.preferences.careerTracks else [search_for(candidate)]
+
+
 class MatchingStrategy(Protocol):
     def analyze(self, candidate: Candidate, job: Job) -> Analysis: ...
 
@@ -56,8 +63,10 @@ class RuleBasedMatching:
         p = candidate.preferences
         searchable = job.area + " " + job.title
         text = searchable + " " + job.description + " " + " ".join(job.requirements)
+        track = match_track(job, p.careerTracks, normalize, contains_term) if p.careerTracks else None
         checks = [
             (not job.active, "Vaga inativa."),
+            (bool(p.careerTracks) and not track, "Área, tecnologia ou nível fora das trilhas escolhidas; nível ausente não é presumido."),
             (any(contains_term(searchable, x) for x in p.excludedAreas), "Área excluída pelo candidato."),
             (bool(p.desiredRoles) and not any(contains_term(job.title, x) for x in p.desiredRoles), "Título fora dos cargos ou tipos de vaga desejados."),
             (bool(p.desiredKeywords) and not any(contains_term(text, x) for x in p.desiredKeywords), "Vaga sem as palavras-chave desejadas."),
@@ -79,6 +88,8 @@ class RuleBasedMatching:
         score = math.floor(100 * len(matched) / len(requirements) + .5) if requirements else 0
         reason = ("Cobertura dos requisitos informados pela fonte; requisitos ausentes reduzem a pontuação."
                   if job.requirements else "Cobertura das habilidades cadastradas no texto da vaga; requisitos estruturados indisponíveis.")
+        if track:
+            reason = f"Trilha compatível: {track}. " + reason
         return Analysis(candidateId=candidate.id, job=job, score=score, matchedRequirements=matched,
                         missingRequirements=missing, decision="SELECTED" if score >= p.minimumScore else "DISCARDED", reason=reason)
 
