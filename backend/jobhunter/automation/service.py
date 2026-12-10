@@ -106,10 +106,7 @@ class AutomationService:
                 exists = connection.execute("SELECT id FROM applications WHERE candidate_id=%s AND job_id=%s", (candidate_id, job.id)).fetchone()
                 if exists:
                     if candidate.preferences.automaticApplications:
-                        old = self.store.get_application(exists['id'],connection)
-                        if old.status == 'AWAITING_ACTION' and not old.automaticAttemptedAt:
-                            old = old.model_copy(update={'automaticRequested':True})
-                            connection.execute('UPDATE applications SET document=%s WHERE id=%s',(old.model_dump_json(),old.id))
+                        connection.execute("UPDATE applications SET document=(document::jsonb || '{\"automaticRequested\":true}'::jsonb)::text WHERE id=%s AND document::jsonb->>'status'='AWAITING_ACTION' AND document::jsonb->>'automaticAttemptedAt' IS NULL AND COALESCE(document::jsonb->>'resumeReviewPending','false')='false'",(exists['id'],))
                     continue
                 resume = compose_resume(candidate, analysis)
                 application = Application(candidateId=candidate_id, jobId=job.id, resumeId=resume.id, title=job.title,
@@ -128,10 +125,10 @@ class AutomationService:
         if status.get('state') != 'READY' or status.get('busy'):
             return
         with self.store.database.connection() as connection:
-            rows = connection.execute("SELECT a.id,a.candidate_id FROM applications a JOIN robots r ON r.candidate_id=a.candidate_id WHERE a.document::jsonb->>'status'='AWAITING_ACTION' AND a.document::jsonb->>'automaticRequested'='true' AND a.document::jsonb->>'automaticAttemptedAt' IS NULL AND r.state<>'STOPPED' ORDER BY a.created_at LIMIT 50").fetchall()
+            rows = connection.execute("SELECT a.id,a.candidate_id FROM applications a JOIN robots r ON r.candidate_id=a.candidate_id WHERE a.document::jsonb->>'status'='AWAITING_ACTION' AND a.document::jsonb->>'automaticRequested'='true' AND a.document::jsonb->>'automaticAttemptedAt' IS NULL AND COALESCE(a.document::jsonb->>'resumeReviewPending','false')='false' AND r.state<>'STOPPED' ORDER BY a.created_at LIMIT 50").fetchall()
         for row in rows:
             if self.profiles.get(row['candidate_id']).preferences.automaticApplications:
-                SubmissionService(self).submit(row['id'])
+                SubmissionService(self).submit(row['id'],automatic=True)
                 return
             with self.store.database.connection() as connection:
                 connection.execute("UPDATE applications SET document=(document::jsonb || '{\"automaticRequested\":false}'::jsonb)::text WHERE id=%s",(row['id'],))
@@ -172,6 +169,31 @@ class AutomationService:
         if not resume:
             raise not_found("Currículo não encontrado.")
         return resume
+
+    def preview_resume(self,application_id):
+        application=self.application(application_id)
+        candidate=self.profiles.get(application.candidateId)
+        job=self.jobs.get(application.jobId)
+        return compose_resume(candidate,self.matching.analyze(candidate,job))
+
+    def regenerate_resume(self,application_id):
+        with self.store.database.connection() as connection:
+            application=self.store.get_application(application_id,connection,lock=True)
+            if not application:
+                raise not_found('Candidatura não encontrada.')
+            if application.status != 'AWAITING_ACTION':
+                raise AppError(409,'Somente candidaturas pendentes podem ter o currículo atualizado. O histórico de envios é preservado.')
+            candidate=self.profiles.get(application.candidateId)
+            job=self.jobs.get(application.jobId)
+            analysis=self.matching.analyze(candidate,job)
+            resume=compose_resume(candidate,analysis)
+            connection.execute('INSERT INTO resumes(id,document) VALUES(%s,%s)',(resume.id,resume.model_dump_json()))
+            updated=application.model_copy(update={'resumeId':resume.id,'score':analysis.score,'automaticRequested':False,'resumeReviewPending':True,
+                'submissionNote':'Currículo atualizado com os dados atuais. Revise a prévia antes de enviar.',
+                'coverLetter':f'Tenho interesse na oportunidade {job.title}, na empresa {job.company}. '+resume.summary})
+            connection.execute('UPDATE applications SET document=%s WHERE id=%s',(updated.model_dump_json(),updated.id))
+            self.store.event(connection,updated,f'Currículo atualizado. Versão anterior preservada: {application.resumeId}. Nova versão: {resume.id}. Nenhum envio foi realizado.')
+        return updated
 
     def history(self, application_id):
         self.application(application_id)

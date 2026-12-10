@@ -30,6 +30,10 @@ O visualizador está em **http://localhost:7900** e o Grid em **http://localhost
 
 ## Funcionalidades e limites
 
+O currículo separa **base fixa** (contatos, formação, resumo cadastrado, idiomas e links) de **conteúdo direcionado à vaga** (objetivo, hard skills e prioridade de projetos/experiências). Cadastre conhecimentos técnicos em **Hard skills** e competências comportamentais em **Soft skills**. Somente fatos do perfil são usados; não há inferência de fluência, matrícula, certificação ou tempo de experiência.
+
+Em **Candidaturas**, abra **Prévia com dados atuais** para conferir um PDF sem modificar a candidatura. **Atualizar currículo** gera outra versão somente para candidaturas pendentes, preserva a anterior e não envia nem recoloca automaticamente na fila. O modelo clássico continua sendo usado pelos snapshots antigos; o modelo novo contém tipografia e seções próprias para hard/soft skills.
+
 - Cadastro/edição de perfis, conhecimentos e preferências livres de cargos e palavras-chave.
 - Coletores Selenium de LinkedIn e Indeed, com paginação, leitura de detalhes, URLs validadas e deduplicação.
 - Consulta por alternativas de cargos/palavras-chave; sem ambos, usa habilidades. A localização consultada é a primeira preferência ou a cidade do perfil. Os demais filtros são aplicados pelo motor.

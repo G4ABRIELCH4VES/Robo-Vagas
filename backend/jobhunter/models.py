@@ -2,7 +2,7 @@ from datetime import datetime, timezone
 from typing import Annotated, Literal
 from uuid import UUID, uuid4
 
-from pydantic import BaseModel, ConfigDict, EmailStr, Field, StringConstraints, field_validator
+from pydantic import BaseModel, ConfigDict, EmailStr, Field, HttpUrl, StringConstraints, field_validator
 
 Text100 = Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=100)]
 Text500 = Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=500)]
@@ -27,6 +27,16 @@ class ProfessionalProfile(Model):
     experiences: Annotated[list[Text2000], Field(max_length=100)]
     projects: Annotated[list[Text2000], Field(max_length=100)]
     certifications: Annotated[list[Text500], Field(max_length=100)]
+    summary: Annotated[str, StringConstraints(strip_whitespace=True, max_length=2000)] = ''
+    languages: Terms = Field(default_factory=list)
+    links: Annotated[list[HttpUrl], Field(max_length=5)] = Field(default_factory=list)
+
+    @field_validator('links')
+    @classmethod
+    def public_links(cls, values):
+        if any(url.username or url.password for url in values):
+            raise ValueError('Links profissionais não podem conter usuário ou senha na URL.')
+        return values
 
 
 class Preferences(Model):
@@ -140,6 +150,11 @@ class Resume(Model):
     experiences: list[str]
     projects: list[str]
     certifications: list[str]
+    summary: str = ''
+    languages: list[str] = Field(default_factory=list)
+    links: list[HttpUrl] = Field(default_factory=list)
+    targetCompany: str = ''
+    templateVersion: Literal['classic','targeted-v1'] = 'classic'
     createdAt: datetime = Field(default_factory=now)
 
 
@@ -160,6 +175,7 @@ class Application(Model):
     sentAt: datetime | None = None
     automaticAttemptedAt: datetime | None = None
     automaticRequested: bool = False
+    resumeReviewPending: bool = False
     submissionNote: str | None = None
 
 

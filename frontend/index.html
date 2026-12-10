@@ -72,14 +72,17 @@
         </fieldset>
         <fieldset id="profile-professional" class="panel form-section">
           <legend class="panel-legend"><span aria-hidden="true">02</span> Perfil profissional</legend>
-          <p class="section-description" id="professional-help">Separe habilidades e qualidades por vírgula. Nas demais listas, use uma linha por item.</p>
+          <p class="section-description" id="professional-help">Separe hard skills e soft skills por vírgula. Em projetos e experiências, deixe uma linha vazia entre os itens; título e descrição podem ocupar várias linhas. Em idiomas, links e certificações, use uma linha por item.</p>
           <div class="form-grid">
             <label class="full" for="candidate-education"><span>Formação <span class="required-mark" aria-hidden="true">*</span></span><textarea id="candidate-education" name="education" required maxlength="2000" rows="2" placeholder="Curso, instituição e situação atual"></textarea></label>
-            <label for="candidate-skills">Habilidades<input id="candidate-skills" name="skills" placeholder="Ex.: Excel, Java, Photoshop" maxlength="10000" aria-describedby="professional-help"></label>
-            <label for="candidate-qualities">Qualidades<input id="candidate-qualities" name="qualities" placeholder="Ex.: comunicação, organização" maxlength="10000" aria-describedby="professional-help"></label>
+            <label class="full" for="candidate-summary">Resumo profissional - base fixa<textarea id="candidate-summary" name="summary" maxlength="2000" rows="3" placeholder="Apresente sua formação e trajetória com fatos reais. Não precisa repetir o nome da vaga."></textarea><span class="field-note">A base permanece fixa; o currículo acrescenta as competências relacionadas à oportunidade.</span></label>
+            <label for="candidate-skills">Hard skills - conhecimentos técnicos<input id="candidate-skills" name="skills" placeholder="Java, Spring, Python, Django, Docker, SQL…" maxlength="10000" aria-describedby="professional-help"><span class="field-note">Cadastre sua base completa. O currículo prioriza as competências da vaga e a base relacionada à área.</span></label>
+            <label for="candidate-qualities">Soft skills - competências comportamentais<input id="candidate-qualities" name="qualities" placeholder="Comunicação, proatividade, organização…" maxlength="10000" aria-describedby="professional-help"><span class="field-note">Escolha até quatro que você consiga demonstrar com exemplos reais.</span></label>
+            <label for="candidate-languages">Idiomas e nível real<textarea id="candidate-languages" name="languages" rows="2" placeholder="Um por linha. Ex.: Inglês - básico"></textarea></label>
+            <label for="candidate-links">Links profissionais<textarea id="candidate-links" name="links" rows="2" placeholder="Um link completo por linha: GitHub, LinkedIn ou portfólio."></textarea><span class="field-note">Até cinco links iniciados por https:// ou http://.</span></label>
             <details class="profile-optional"><summary>Experiências, projetos e certificações <span>opcional</span></summary><div class="form-grid">
-            <label for="candidate-experiences">Experiências<textarea id="candidate-experiences" name="experiences" rows="4" placeholder="Uma experiência por linha" aria-describedby="professional-help"></textarea></label>
-            <label for="candidate-projects">Projetos<textarea id="candidate-projects" name="projects" rows="4" placeholder="Um projeto por linha" aria-describedby="professional-help"></textarea></label>
+            <label for="candidate-experiences">Experiências<textarea id="candidate-experiences" name="experiences" rows="5" placeholder="Cargo, organização e período&#10;Atividades e resultados reais.&#10;&#10;Próxima experiência…" aria-describedby="professional-help"></textarea></label>
+            <label for="candidate-projects">Projetos<textarea id="candidate-projects" name="projects" rows="7" placeholder="Nome do projeto e tecnologias&#10;O que faz, sua contribuição e link.&#10;&#10;Próximo projeto…" aria-describedby="professional-help"></textarea></label>
             <label class="full" for="candidate-certifications">Certificações<textarea id="candidate-certifications" name="certifications" rows="2" placeholder="Uma certificação por linha" aria-describedby="professional-help"></textarea></label>
             </div></details>
           </div>
@@ -198,6 +201,7 @@
     <section id="view-applications" aria-labelledby="applications-heading" class="view" hidden>
       <div class="page-heading"><div><p class="eyebrow">ACOMPANHE CADA PASSO</p><h1 id="applications-heading">Candidaturas</h1><p>Confira envios confirmados e pendências. Abra o histórico para saber o que aconteceu em cada tentativa.</p></div></div>
       <div id="application-list"></div>
+      <p class="hint">Salve suas informações em Meu perfil e abra “Prévia com dados atuais”. “Atualizar currículo” salva uma nova versão apenas em candidaturas pendentes, sem enviar. Currículos de envios anteriores mantêm o modelo e os dados originais.</p>
     </section>
     <section id="view-robot" aria-labelledby="robot-heading" class="view" hidden>
       <div class="page-heading"><div><p class="eyebrow">NO SEU RITMO</p><h1 id="robot-heading">Vamos encontrar suas vagas</h1><p>Escolha onde procurar e clique em salvar e buscar vagas.</p></div></div>

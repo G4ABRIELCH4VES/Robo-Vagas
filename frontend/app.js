@@ -15,6 +15,7 @@ const esc = (value) => String(value ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;
 const date = (value) => value ? new Intl.DateTimeFormat('pt-BR', {dateStyle:'short', timeStyle:'short'}).format(new Date(value)) : 'Ainda não executado';
 const csv = (value) => value.split(',').map(s => s.trim()).filter(Boolean);
 const lines = (value) => value.split('\n').map(s => s.trim()).filter(Boolean);
+const blocks = value => String(value||'').split(/\r?\n\s*\r?\n/).map(s=>s.trim()).filter(Boolean);
 function safeUrl(value) { try { const u=new URL(value); return ['https:','http:'].includes(u.protocol) ? u.href : '#'; } catch { return '#'; } }
 
 async function api(path, options={}) {
@@ -94,7 +95,7 @@ function renderJobs() {
 }
 function renderApplications() {
   $('#nav-count').textContent=state.applications.length;
-  $('#application-list').innerHTML=state.applications.length ? state.applications.map(a=>'<article class="panel application-card"><div class="company-avatar">'+esc(a.company.charAt(0))+'</div><div class="app-info"><h3>'+esc(a.title)+'</h3><p>'+esc(a.company)+' · '+a.score+'% de cobertura</p>'+(a.submissionNote?'<p>'+esc(a.submissionNote)+'</p>':'')+'</div><span class="status-tag">'+esc(statusLabels[a.status])+'</span><div class="app-actions">'+(a.status==='AWAITING_ACTION' && state.candidates.find(c=>c.id===state.candidateId)?.preferences.automaticApplications?'<button class="button secondary" data-submit="'+esc(a.id)+'">Tentar envio automático</button>':'')+'<a class="button secondary" href="/api/applications/'+esc(a.id)+'/resume.pdf" download>↓ Currículo PDF</a><button class="button secondary" data-history="'+esc(a.id)+'">Histórico</button><button class="button secondary" data-status="'+esc(a.id)+'">Atualizar</button>'+'<a class="button primary" href="'+esc(safeUrl(a.url))+'" target="_blank" rel="noopener noreferrer">Abrir vaga ↗</a>'+'</div></article>').join('') : empty('Uma candidatura de cada vez','As vagas selecionadas ganham um currículo personalizado e aparecem aqui.','#robot','Executar primeira busca');
+  $('#application-list').innerHTML=state.applications.length ? state.applications.map(a=>'<article class="panel application-card"><div class="company-avatar">'+esc(a.company.charAt(0))+'</div><div class="app-info"><h3>'+esc(a.title)+'</h3><p>'+esc(a.company)+' · '+a.score+'% de cobertura</p>'+(a.submissionNote?'<p>'+esc(a.submissionNote)+'</p>':'')+'</div><span class="status-tag">'+esc(statusLabels[a.status])+'</span><div class="app-actions"><a class="button secondary" href="/api/applications/'+esc(a.id)+'/resume-preview.pdf" target="_blank" rel="noopener noreferrer">Prévia com dados atuais ↗</a>'+(a.status==='AWAITING_ACTION'?'<button class="button secondary" data-regenerate="'+esc(a.id)+'">Atualizar currículo</button>':'')+''+(a.status==='AWAITING_ACTION' && state.candidates.find(c=>c.id===state.candidateId)?.preferences.automaticApplications?'<button class="button secondary" data-submit="'+esc(a.id)+'">Tentar envio automático</button>':'')+'<a class="button secondary" href="/api/applications/'+esc(a.id)+'/resume.pdf" download>↓ Currículo PDF</a><button class="button secondary" data-history="'+esc(a.id)+'">Histórico</button><button class="button secondary" data-status="'+esc(a.id)+'">Atualizar</button>'+'<a class="button primary" href="'+esc(safeUrl(a.url))+'" target="_blank" rel="noopener noreferrer">Abrir vaga ↗</a>'+'</div></article>').join('') : empty('Uma candidatura de cada vez','As vagas selecionadas ganham um currículo personalizado e aparecem aqui.','#robot','Executar primeira busca');
 }
 function renderRobot(config=false) {
   const r=state.robot;
@@ -164,7 +165,7 @@ function fillProfile(c) {
     if(!input) continue;
     if(input.type==='checkbox') input.checked=Boolean(value);
     else if(input.multiple) setCheckboxValues(input,value);
-    else if(Array.isArray(value)) input.value=value.join(['experiences','projects','certifications'].includes(key)?'\n':', ');
+    else if(Array.isArray(value)) input.value=value.join(['experiences','projects'].includes(key)?'\n\n':['certifications','languages','links'].includes(key)?'\n':', ');
     else input.value=value ?? '';
   }
   renderAdvancedCount();
@@ -212,7 +213,7 @@ $('#profile-form').addEventListener('submit',event=>{
     const form=new FormData(event.currentTarget);
     const submittedId=state.candidateId;
     const payload={name:form.get('name'),email:form.get('email'),phone:form.get('phone'),city:form.get('city'),
-      profile:{education:form.get('education'),skills:csv(form.get('skills')),qualities:csv(form.get('qualities')),experiences:lines(form.get('experiences')),projects:lines(form.get('projects')),certifications:lines(form.get('certifications'))},
+      profile:{summary:form.get('summary'),languages:lines(form.get('languages')),links:lines(form.get('links')),education:form.get('education'),skills:csv(form.get('skills')),qualities:csv(form.get('qualities')),experiences:blocks(form.get('experiences')),projects:blocks(form.get('projects')),certifications:lines(form.get('certifications'))},
       preferences:{careerTracks:form.getAll('careerTracks'),desiredRoles:form.getAll('desiredRoles'),desiredKeywords:form.getAll('desiredKeywords'),interestAreas:form.getAll('interestAreas'),excludedAreas:form.getAll('excludedAreas'),locations:form.getAll('locations'),workModes:form.getAll('workModes'),seniorities:form.getAll('seniorities'),minimumScore:Number(form.get('minimumScore')),automaticApplications:form.get('automaticApplications')==='on'}};
     state.saving=true; syncControls();
     try {
@@ -300,6 +301,12 @@ function dialog(title,body) { $('#dialog-title').textContent=title;$('#dialog-bo
 $('#close-dialog').addEventListener('click',()=>$('#detail-dialog').close());
 $('#detail-dialog').addEventListener('click',event=>{if(event.target===$('#detail-dialog')) {const r=event.target.getBoundingClientRect();if(event.clientX<r.left||event.clientX>r.right||event.clientY<r.top||event.clientY>r.bottom) event.target.close();}});
 document.addEventListener('click',event=>{
+  const regenerateButton=event.target.closest('[data-regenerate]');
+  if(regenerateButton) action(regenerateButton,async()=>{
+    await api('/api/applications/'+regenerateButton.dataset.regenerate+'/resume/regenerate',{method:'POST'});
+    await refresh();
+    message('Currículo atualizado. A versão anterior foi preservada; nenhum envio foi realizado.');
+  });
   const submitButton=event.target.closest('[data-submit]');
   if(submitButton) action(submitButton,async()=>{
     await api('/api/applications/'+submitButton.dataset.submit+'/submit',{method:'POST'});

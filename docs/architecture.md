@@ -47,6 +47,12 @@ O coletor distingue resultado vazio reconhecido de layout desconhecido, timeout 
 
 ## Matching e currículos
 
+A composição do currículo mantém a base fixa do perfil e seleciona/ordena evidências para a vaga. A correspondência direta tem mais peso que ferramentas de apoio ao ordenar projetos; aliases conhecidos não acrescentam conhecimentos novos. Hard skills vêm somente de `profile.skills`; até quatro soft skills vêm de `profile.qualities`. Resumo, idiomas e links são opcionais e verificados contra o cadastro. O PDF escapa o texto fornecido, mantém fonte Unicode licenciada e usa colunas únicas com links HTTP(S).
+
+O modelo do PDF é versionado no snapshot. Registros anteriores sem o campo continuam no modelo clássico, inclusive após atualização do gerador. A prévia é uma leitura; a regeneração só aceita candidaturas pendentes, preserva a linha anterior em `resumes` e não habilita envio. Candidaturas enviadas, em andamento ou incertas não recebem substituição do currículo. Análises históricas continuam sendo atualizadas pelo ciclo de busca/reavaliação, não pela ação de revisar currículo.
+
+Implante os leitores novos (job-service e automation-service) antes dos escritores (profile-service e frontend). Não há migração SQL; documentos anteriores permanecem legíveis com defaults. Antes de rollback para código que rejeita os campos novos, restaure os documentos compatíveis a partir do backup ou use uma versão de transição que reconheça esses campos. PDFs pessoais e contextos de geração ficam em `output/pdf/` e `tmp/pdfs/`, ignorados pelo Git.
+
 A política anterior foi preservada: exclusões prevalecem, listas vazias não restringem, grupos preenchidos precisam corresponder, com alternativas dentro de cada grupo. A comparação normaliza acentos/caixa e limites de palavras. Sem requisitos estruturados, a nota é a proporção de habilidades do perfil encontradas no texto. Isso não é interpretação semântica e ainda precisa de evolução. Filtros estritos descartam informação desconhecida.
 
 O currículo é verificado contra o perfil antes de persistir; o PDF usa ReportLab, DejaVu Sans e paginação automática. Snapshots anteriores continuam legíveis. Candidaturas iniciam em `AWAITING_ACTION`; envio informado manualmente exige comprovante e permite `SENT`, depois entrevista/rejeição/contratação/retirada. Estados finais não permitem nova transição. Contratação não encerra o robô automaticamente e o sistema não envia candidaturas.
