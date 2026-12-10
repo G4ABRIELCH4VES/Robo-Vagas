@@ -47,7 +47,7 @@ A UML é conceitual: os limites dos serviços agrupam responsabilidades e as ass
 - RN05: índice único candidato/vaga e ciclos idempotentes.
 - RN06: requisito ausente reduz pontuação; o limite configurado determina a seleção.
 - RN07: comandos explícitos de controle do robô.
-- RN08: coleta pública por Selenium nas plataformas e API Arbeitnow; bloqueios e login são informados. Envio continua manual.
+- RN08: coleta por Selenium nas plataformas e API Arbeitnow; bloqueios e login são informados. Envio opcional e autorizado somente por formulário reconhecido da Candidatura simplificada do LinkedIn; demais casos são manuais. Confirmação externa é obrigatória para registrar sucesso automático; resultado incerto não é repetido.
 - RN09: agendamento continua enquanto RUNNING; a decisão de encerrar é do candidato.
 
 

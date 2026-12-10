@@ -13,6 +13,8 @@ Actions estão fixadas por SHA. Escrita de pacotes é limitada ao job de entrega
 
 ## Isolamento
 
+Os testes de envio usam somente formulários locais controlados. O Chromium real valida upload de currículo fictício, atualização de contato pré-preenchido, nova confirmação no diálogo, ausência de confirmação e pausa diante de perguntas obrigatórias desconhecidas mesmo com resposta padrão. Os testes de banco verificam marcações duráveis antes da ação externa, proteção contra repetição e continuidade da fila diante de currículos antigos ou candidaturas sem autorização. Playwright verifica a distinção entre envio confirmado e incerto e a ausência de botão de repetição no estado incerto. Nenhuma candidatura real é enviada pela CI.
+
 CI usa `jobhunter-ci`, frontend 18080, Grid 14444 e visualizador 17900, com volumes próprios e limpeza ao final. O script de configuração gera senha do visualizador sem exibi-la. Testes de banco criam PostgreSQL temporário; Playwright simula APIs. O smoke importa fixtures apenas no ambiente isolado. Selenium real usa páginas data: controladas para validar JavaScript, preservação do bloqueio e suspensão de navegações. Os testes não acessam plataformas nem comprovam disponibilidade ao vivo.
 
 ```bash

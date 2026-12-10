@@ -9,7 +9,7 @@ Text500 = Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, 
 Text2000 = Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=2000)]
 Terms = Annotated[list[Text100], Field(max_length=50)]
 Source = Literal["linkedin", "indeed", "linkedin_indeed", "manual", "arbeitnow"]
-Status = Literal["AWAITING_ACTION", "SENT", "INTERVIEW", "REJECTED", "HIRED", "WITHDRAWN"]
+Status = Literal["AWAITING_ACTION", "SUBMITTING", "SUBMISSION_UNKNOWN", "SENT", "INTERVIEW", "REJECTED", "HIRED", "WITHDRAWN"]
 
 
 def now() -> datetime:
@@ -158,6 +158,9 @@ class Application(Model):
     receipt: str | None = None
     createdAt: datetime = Field(default_factory=now)
     sentAt: datetime | None = None
+    automaticAttemptedAt: datetime | None = None
+    automaticRequested: bool = False
+    submissionNote: str | None = None
 
 
 class History(Model):
@@ -172,3 +175,16 @@ class StatusInput(Model):
     status: Status
     receipt: Annotated[str | None, Field(max_length=2000)] = None
     note: Annotated[str | None, Field(max_length=2000)] = None
+
+
+class SubmissionRequest(Model):
+    applicationId: UUID
+    candidate: Candidate
+    resume: Resume
+    coverLetter: Annotated[str, Field(max_length=30000)]
+
+
+class SubmissionResult(Model):
+    status: Literal["AWAITING_ACTION", "SUBMISSION_UNKNOWN", "SENT"]
+    note: Annotated[str, Field(min_length=1, max_length=2000)]
+    receipt: Annotated[str | None, Field(max_length=2000)] = None

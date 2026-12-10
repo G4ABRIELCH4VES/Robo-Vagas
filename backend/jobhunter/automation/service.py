@@ -8,6 +8,8 @@ from jobhunter.models import Application, Candidate, Job, RobotConfig, StatusInp
 from jobhunter.stores import AutomationStore
 from jobhunter.web import AppError, dependency, not_found
 
+from .submissions import SubmissionService
+
 
 class Profiles(Protocol):
     def get(self, candidate_id: UUID) -> Candidate: ...
@@ -16,6 +18,9 @@ class Profiles(Protocol):
 class Jobs(Protocol):
     def collect(self, source, search) -> list[Job]: ...
     def list(self, source) -> list[Job]: ...
+    def get(self, job_id) -> Job: ...
+    def submit(self, job_id, request): ...
+    def browser_status(self): ...
 
 
 class AutomationService:
@@ -48,17 +53,17 @@ class AutomationService:
             raise AppError(409, "Um ciclo ou alteração do robô já está em execução.")
         return robot
 
-    def run(self, candidate_id, scheduled=False):
+    def run(self, candidate_id, scheduled=False, catalog=False):
         if not scheduled:
             self.robot(candidate_id)
         try:
-            return self._cycle(candidate_id, scheduled)
+            return self._cycle(candidate_id, scheduled, catalog)
         except AppError as error:
             if error.status >= 500:
                 self.store.fail(candidate_id, error.detail)
             raise
 
-    def _cycle(self, candidate_id, scheduled):
+    def _cycle(self, candidate_id, scheduled, catalog=False):
         with self.store.database.connection() as connection:
             robot = self.locked(connection, candidate_id)
             if scheduled and (robot.state != "RUNNING" or robot.nextRun is None or robot.nextRun > now()):
@@ -67,7 +72,11 @@ class AutomationService:
                 raise AppError(409, "Inicie ou configure o robô antes de executar outro ciclo.")
             candidate = self.profiles.get(candidate_id)
             warnings = []
-            if robot.source == "manual":
+            if catalog:
+                sources = ['linkedin','indeed'] if robot.source == 'linkedin_indeed' else [robot.source]
+                saved = {job.id:job for source in sources for job in self.jobs.list(source)}
+                vacancies = list(saved.values())
+            elif robot.source == "manual":
                 vacancies = self.jobs.list("manual")
             else:
                 sources = ["linkedin", "indeed"] if robot.source == "linkedin_indeed" else [robot.source]
@@ -94,19 +103,38 @@ class AutomationService:
                 if analysis.decision != "SELECTED":
                     continue
                 selected += 1
-                exists = connection.execute("SELECT 1 FROM applications WHERE candidate_id=%s AND job_id=%s", (candidate_id, job.id)).fetchone()
+                exists = connection.execute("SELECT id FROM applications WHERE candidate_id=%s AND job_id=%s", (candidate_id, job.id)).fetchone()
                 if exists:
+                    if candidate.preferences.automaticApplications:
+                        old = self.store.get_application(exists['id'],connection)
+                        if old.status == 'AWAITING_ACTION' and not old.automaticAttemptedAt:
+                            old = old.model_copy(update={'automaticRequested':True})
+                            connection.execute('UPDATE applications SET document=%s WHERE id=%s',(old.model_dump_json(),old.id))
                     continue
                 resume = compose_resume(candidate, analysis)
                 application = Application(candidateId=candidate_id, jobId=job.id, resumeId=resume.id, title=job.title,
                                           company=job.company, url=job.url, source=job.source, score=analysis.score,
-                                          coverLetter=f"Tenho interesse na oportunidade {job.title}. Minhas habilidades cadastradas incluem {', '.join(resume.skills)}.")
+                                          automaticRequested=candidate.preferences.automaticApplications,
+                                          coverLetter=f"Tenho interesse na oportunidade {job.title}. " + (f"Minhas habilidades cadastradas incluem {', '.join(resume.skills)}." if resume.skills else f"Minha formação cadastrada é {candidate.profile.education}."))
                 self.store.create_application(connection, application, resume)
             instant = now()
             updated = robot.model_copy(update={"lastRun": instant, "nextRun": instant + timedelta(minutes=robot.intervalMinutes) if robot.state == "RUNNING" else None,
                                                "lastScanned": len(vacancies), "lastSelected": selected, "lastError": " ".join(warnings) or None})
             self.store.save_robot(connection, updated)
             return updated
+
+    def submit_pending(self):
+        status = self.jobs.browser_status()
+        if status.get('state') != 'READY' or status.get('busy'):
+            return
+        with self.store.database.connection() as connection:
+            rows = connection.execute("SELECT a.id,a.candidate_id FROM applications a JOIN robots r ON r.candidate_id=a.candidate_id WHERE a.document::jsonb->>'status'='AWAITING_ACTION' AND a.document::jsonb->>'automaticRequested'='true' AND a.document::jsonb->>'automaticAttemptedAt' IS NULL AND r.state<>'STOPPED' ORDER BY a.created_at LIMIT 50").fetchall()
+        for row in rows:
+            if self.profiles.get(row['candidate_id']).preferences.automaticApplications:
+                SubmissionService(self).submit(row['id'])
+                return
+            with self.store.database.connection() as connection:
+                connection.execute("UPDATE applications SET document=(document::jsonb || '{\"automaticRequested\":false}'::jsonb)::text WHERE id=%s",(row['id'],))
 
     def documents(self, kind, candidate_id):
         self.robot(candidate_id)
@@ -120,7 +148,8 @@ class AutomationService:
 
     def update_application(self, application_id, body: StatusInput):
         transitions = {"AWAITING_ACTION": {"SENT", "WITHDRAWN"}, "SENT": {"INTERVIEW", "REJECTED", "HIRED", "WITHDRAWN"},
-                       "INTERVIEW": {"REJECTED", "HIRED", "WITHDRAWN"}}
+                       "INTERVIEW": {"REJECTED", "HIRED", "WITHDRAWN"},
+                       'SUBMITTING':{'SUBMISSION_UNKNOWN'},'SUBMISSION_UNKNOWN':{'SENT','WITHDRAWN'}}
         with self.store.database.connection() as connection:
             application = self.store.get_application(application_id, connection, lock=True)
             if not application:
