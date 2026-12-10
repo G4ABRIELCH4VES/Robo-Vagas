@@ -88,6 +88,15 @@
           <legend class="panel-legend"><span aria-hidden="true">03</span> Que vagas você procura?</legend>
           <p class="section-description">Comece pelos cargos e palavras-chave. Clique nos campos para marcar as opções. Você também pode adicionar outra opção.</p>
           <div class="form-grid">
+          <div class="field full">
+            <label id="careerTracks-label" for="careerTracks">Trilhas de carreira</label>
+            <select id="careerTracks" name="careerTracks" multiple data-checkbox-select data-custom="false" data-max-items="3" data-option-length="100" data-placeholder="Selecionar trilhas" aria-describedby="careerTracks-help">
+              <option value="BACKEND_JAVA_PYTHON">Backend Java/Python — estágio ou júnior</option>
+              <option value="CYBERSECURITY_INTERNSHIP">Cibersegurança — estágio</option>
+              <option value="DATA_INTERNSHIP">Dados — estágio</option>
+            </select>
+            <p id="careerTracks-help" class="hint">Cada trilha combina área e nível. Backend exige Java ou Python. Em dados e cibersegurança, somente estágio. Filtros adicionais preenchidos continuam valendo.</p>
+          </div>
           <div class="field">
             <label id="desiredRoles-label" for="desiredRoles">Cargos ou tipos de vaga desejados</label>
             <select id="desiredRoles" name="desiredRoles" multiple data-checkbox-select data-custom="true" data-max-items="50" data-option-length="100" data-placeholder="Selecionar cargos" aria-describedby="desiredRoles-help">
@@ -176,7 +185,7 @@
             </select>
             <p id="seniorities-help" class="hint">Sem seleção, aceita todos os níveis. Você também pode adicionar o termo utilizado pela fonte.</p>
           </div>
-            <label for="minimum-score"><span>Compatibilidade mínima (%) <span class="required-mark" aria-hidden="true">*</span></span><input id="minimum-score" name="minimumScore" type="number" min="0" max="100" value="60" required aria-describedby="minimum-score-help"><span id="minimum-score-help" class="field-note">Pontuação mínima para selecionar uma oportunidade.</span></label>
+            <label for="minimum-score"><span>Cobertura mínima para seleção (%) <span class="required-mark" aria-hidden="true">*</span></span><input id="minimum-score" name="minimumScore" type="number" min="0" max="100" value="60" required aria-describedby="minimum-score-help"><span id="minimum-score-help" class="field-note">Use 0 para selecionar pelas preferências e trilhas, sem corte pela nota. A cobertura não representa chance de contratação.</span></label>
             </div>
             <p class="hint">Algumas fontes não informam a senioridade. Filtrar por nível pode ocultar vagas sem essa informação.</p>
           <label class="checkbox" for="automatic-applications"><input id="automatic-applications" type="checkbox" name="automaticApplications" aria-describedby="automatic-applications-help"><span>Autorizar envio automático quando a plataforma permitir</span></label>

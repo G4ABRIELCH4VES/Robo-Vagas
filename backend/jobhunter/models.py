@@ -39,6 +39,7 @@ class Preferences(Model):
     automaticApplications: bool
     desiredRoles: Terms = Field(default_factory=list)
     desiredKeywords: Terms = Field(default_factory=list)
+    careerTracks: Annotated[list[Literal["BACKEND_JAVA_PYTHON", "CYBERSECURITY_INTERNSHIP", "DATA_INTERNSHIP"]], Field(max_length=3)] = Field(default_factory=list)
 
 
 class CandidateInput(Model):
@@ -85,7 +86,7 @@ class Job(JobInput):
 class JobSearch(Model):
     model_config = ConfigDict(extra="forbid", str_strip_whitespace=True)
     keywords: Annotated[str, StringConstraints(min_length=1, max_length=12000)]
-    location: Annotated[str, StringConstraints(min_length=1, max_length=200)]
+    location: Annotated[str, StringConstraints(max_length=200)]
     workModes: Annotated[list[Text100], Field(max_length=10)]
     seniorities: Annotated[list[Text100], Field(max_length=10)]
 

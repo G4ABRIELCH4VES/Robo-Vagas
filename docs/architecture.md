@@ -1,5 +1,11 @@
 # Arquitetura
 
+## Trilhas de carreira
+
+O campo opcional `preferences.careerTracks` acrescenta regras de área/tecnologia/nível ao matching existente, sem alterar SQL ou apagar conhecimentos profissionais. Cada trilha tem sua consulta, evitando obrigar estágios em dados ou segurança a mencionar Java. A consulta sem localização é explícita quando uma trilha não tem locais configurados. A nota continua sendo cobertura textual; corte zero permite selecionar apenas pelas regras declaradas.
+
+Na implantação, atualize primeiro job-service (aceita consultas sem localização), depois automation-service (leitor que aceita documentos antigos e novos), profile-service e por último frontend (escritores). Reiniciar job-service encerra a sessão temporária do navegador; o usuário precisa concluir novo acesso. Os bancos são preservados. Para voltar a uma versão anterior que rejeita campos desconhecidos, restaure o documento de preferências anterior ou remova `careerTracks` dos documentos afetados antes de voltar os leitores; não apague perfis, currículos ou candidaturas.
+
 ```mermaid
 flowchart LR
     UI[HTML / CSS / JS] --> Nginx

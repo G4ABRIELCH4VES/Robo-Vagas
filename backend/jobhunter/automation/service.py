@@ -3,7 +3,7 @@ from datetime import timedelta
 from typing import Protocol
 from uuid import UUID
 
-from jobhunter.domain import MatchingStrategy, compose_resume, search_for
+from jobhunter.domain import MatchingStrategy, compose_resume, searches_for
 from jobhunter.models import Application, Candidate, Job, RobotConfig, StatusInput, now
 from jobhunter.stores import AutomationStore
 from jobhunter.web import AppError, dependency, not_found
@@ -73,14 +73,17 @@ class AutomationService:
                 sources = ["linkedin", "indeed"] if robot.source == "linkedin_indeed" else [robot.source]
                 collected, succeeded = {}, 0
                 for source in sources:
-                    try:
-                        for job in self.jobs.collect(source, search_for(candidate)):
-                            collected[job.id] = job
-                        succeeded += 1
-                    except AppError as error:
-                        if error.status < 500:
-                            raise
-                        warnings.append(f"{source}: {error.detail}")
+                    for search in searches_for(candidate):
+                        try:
+                            for job in self.jobs.collect(source, search):
+                                collected[job.id] = job
+                            succeeded += 1
+                        except AppError as error:
+                            if error.status < 500:
+                                raise
+                            warnings.append(f"{source}: {error.detail}")
+                            # Login/gates affect the shared browser: do not retry other tracks.
+                            break
                 if not succeeded:
                     raise dependency(" ".join(warnings))
                 vacancies = list(collected.values())

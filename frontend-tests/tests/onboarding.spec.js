@@ -15,6 +15,29 @@ function deferred() {
   return { promise, resolve };
 }
 
+test('preserves career tracks and shows distinct seniority rules in robot summary', async ({page}) => {
+  const profile=candidate();
+  profile.preferences.careerTracks=['BACKEND_JAVA_PYTHON','CYBERSECURITY_INTERNSHIP','DATA_INTERNSHIP'];
+  profile.preferences.desiredRoles=[]; profile.preferences.desiredKeywords=[];
+  profile.preferences.excludedAreas=[]; profile.preferences.locations=[]; profile.preferences.workModes=[];
+  profile.preferences.minimumScore=0;
+  const data=await mockApi(page,{profiles:[profile],active:candidateId});
+  await ready(page);
+  await lastStep(page);
+  const tracks=page.locator('#careerTracks + details');
+  await tracks.locator('summary').click();
+  await expect(tracks.getByRole('checkbox',{name:'Backend Java/Python — estágio ou júnior',exact:true})).toBeChecked();
+  await expect(tracks.getByRole('checkbox',{name:'Cibersegurança — estágio',exact:true})).toBeChecked();
+  await expect(tracks.getByRole('checkbox',{name:'Dados — estágio',exact:true})).toBeChecked();
+  await tracks.getByRole('button',{name:'Concluir',exact:true}).click();
+  await page.locator('#profile-save').click();
+  await expect(page).toHaveURL(/#robot$/);
+  expect(data.profiles[0].preferences.careerTracks).toEqual(profile.preferences.careerTracks);
+  expect(data.profiles[0].preferences.minimumScore).toBe(0);
+  await expect(page.locator('#robot-search-summary')).toContainText('Cibersegurança: estágio');
+  await expect(page.locator('#robot-search-summary')).toContainText('sem restrição');
+});
+
 // All requests are isolated from real profiles, databases and external job sites.
 async function mockApi(page, { profiles = [], active = '', saveGate, runGate, listedProfiles } = {}) {
   const data = {

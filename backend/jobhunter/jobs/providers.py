@@ -119,6 +119,10 @@ class LinkedInProvider(SeleniumProvider):
         modes = [{"REMOTE": "2", "HYBRID": "3", "ONSITE": "1"}[m] for m in search.workModes if m in {"REMOTE", "HYBRID", "ONSITE"}]
         if modes:
             params["f_WT"] = ",".join(modes)
+        levels = [{"ESTAGIO": "1", "JUNIOR": "2", "PLENO": "3", "SENIOR": "4", "LEAD": "5"}[s]
+                  for s in search.seniorities if s in {"ESTAGIO", "JUNIOR", "PLENO", "SENIOR", "LEAD"}]
+        if levels:
+            params["f_E"] = ",".join(levels)
         return "https://www.linkedin.com/jobs/search/?" + urlencode(params)
 
     def cards(self, page):
