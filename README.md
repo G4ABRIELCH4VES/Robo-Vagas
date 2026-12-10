@@ -22,7 +22,7 @@ O bloqueio dos sites independe da linguagem. Quando detecta login, verificação
 3. Volte ao JobHunter e clique em **Concluí o acesso**. A confirmação é recusada se a página atual ainda mostrar um bloqueio reconhecido.
 4. Execute a busca novamente. **Encerrar acesso** descarta a sessão.
 
-A senha do visualizador é gerada por `scripts/setup_env.py` e fica em `.env` com permissão restrita. Ela é diferente das senhas das plataformas, digitadas diretamente no Chromium. O backend não recebe nem grava esses campos de login. A sessão temporária fica em memória e expira após 30 minutos de inatividade; reiniciar o serviço também a perde.
+A senha do visualizador é gerada por `scripts/setup_env.py` e fica em `.env` com permissão restrita. Ela é diferente das senhas das plataformas, digitadas diretamente no Chromium. O backend não recebe nem grava esses campos de login. O controle da sessão fica na memória do serviço; o perfil temporário do Chromium fica no container, sem exportação de cookies para a API ou volume persistente. O acesso expira após 30 minutos de inatividade e não é recuperado pelo backend após um reinício.
 
 O visualizador está em **http://localhost:7900** e o Grid em **http://localhost:4444**, publicados somente em `127.0.0.1`. Configure `SELENIUM_VIEW_PORT` e `SELENIUM_PORT` se houver conflito. A API da senha usa `no-store`; os controles rejeitam chamadas de navegador originadas de sites externos.
 
