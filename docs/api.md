@@ -44,6 +44,8 @@ Dentro de cada lista, qualquer opção pode corresponder; todos os grupos de fil
 
 ## Configurar e executar
 
+`POST /api/robots/CANDIDATE_ID/reanalyze` reaplica as preferências ao catálogo salvo da fonte escolhida, sem coletar novamente nos sites. A interface oferece **Reavaliar vagas salvas**. O resultado atualiza as análises, preserva candidaturas existentes e prepara candidaturas novas para vagas selecionadas; autorização de envio continua sujeita ao perfil atual.
+
 Substitua CANDIDATE_ID pelo UUID recebido.
 
 ```bash
@@ -66,6 +68,14 @@ curl -X POST http://localhost:8080/api/jobs \
 A fonte é sempre `manual` e o cliente não pode conceder permissão de envio automático. Uma importação duplicada retorna o registro já existente, com o mesmo UUID. A coleta retorna `source`, `collected`, `inserted`, `duplicates` e `jobs`, com os UUIDs persistidos das vagas coletadas.
 
 ## Registrar envio já realizado
+
+Envio opcional: `POST /api/applications/APPLICATION_ID/submit` revalida autorização atual, critérios da vaga e currículo factual antes de iniciar. O serviço de automação chama `POST /api/jobs/JOB_ID/submit` com o snapshot da candidatura. Na interface local, ambas as rotas passam pelo Nginx; o Grid e a aplicação devem continuar limitados a localhost.
+
+Quando `automaticApplications=true`, candidaturas selecionadas recebem `automaticRequested=true`. Uma fila independente da busca processa uma por vez a cada 15 segundos, somente com o navegador `READY` e desocupado. Candidaturas não autorizadas não ocupam o início da fila. Uma nova busca pode autorizar candidaturas existentes ainda não tentadas; tentativas anteriores exigem ação explícita.
+
+Estados adicionais: `SUBMITTING` (tentativa persistida antes da ação externa) e `SUBMISSION_UNKNOWN` (clique/requisição sem confirmação). `automaticAttemptedAt` registra a tentativa; `submissionNote` explica o resultado. Somente confirmação nova no diálogo reconhecido gera `SENT`, `sentAt` e `receipt`. A API de vagas mantém uma marcação durável por `applicationId`; interrupção, repetição ou reinício não inicia outro envio incerto. Registros `SUBMITTING` interrompidos ficam para conferência: podem ser marcados `SUBMISSION_UNKNOWN`, depois `SENT` com comprovante ou `WITHDRAWN`.
+
+O conector atende somente a formulários reconhecidos da Candidatura simplificada do LinkedIn. Envia contatos atuais, carta factual e PDF do currículo; perguntas obrigatórias desconhecidas ficam pendentes mesmo se o site trouxer uma resposta padrão. Não declara matrícula, autorização de trabalho, salário ou anos de experiência sem dados confirmados. Indeed, sites de empresas e anexos não identificados exigem conclusão manual. `AWAITING_ACTION` não representa cadastro externo realizado.
 
 ```bash
 curl -X PATCH http://localhost:8080/api/applications/APPLICATION_ID/status \

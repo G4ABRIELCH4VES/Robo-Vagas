@@ -33,14 +33,16 @@ O visualizador está em **http://localhost:7900** e o Grid em **http://localhost
 - Cadastro/edição de perfis, conhecimentos e preferências livres de cargos e palavras-chave.
 - Coletores Selenium de LinkedIn e Indeed, com paginação, leitura de detalhes, URLs validadas e deduplicação.
 - Consulta por alternativas de cargos/palavras-chave; sem ambos, usa habilidades. A localização consultada é a primeira preferência ou a cidade do perfil. Os demais filtros são aplicados pelo motor.
-- Padrão de até **10 vagas por plataforma**, duas páginas e orçamento de 90 segundos, além dos tempos de navegação e abertura. `SCRAPING_MAX_JOBS` aceita 1–25. A busca não cobre todo o catálogo dos sites.
+- Padrão de até **10 vagas por consulta de trilha/fonte**, duas páginas e orçamento de 90 segundos, além dos tempos de navegação e abertura. `SCRAPING_MAX_JOBS` aceita 1–25. Três trilhas geram três consultas por fonte. A busca não cobre todo o catálogo dos sites.
 - Resultado parcial com aviso se uma fonte responder; erro explícito se ambas falharem. Não há fallback demonstrativo.
 - Filtros de exclusão, modalidade, localização e senioridade; pontuação determinística e justificativas. A política anterior foi preservada na migração; IA generativa não está conectada.
-- Currículo factual em PDF, candidatura aguardando ação e histórico de status. O comprovante de envio manual é obrigatório para marcar como enviada.
+- Currículo factual em PDF, histórico e envio opcional pela Candidatura simplificada do LinkedIn. Perguntas obrigatórias sem fatos cadastrados pausam o navegador; contatos são preenchidos pelos dados atuais. Sites externos e Indeed permanecem manuais.
 - Controle e agendamento persistidos enquanto os containers estiverem ligados. Uma coleta em andamento termina antes de poder pausar o robô.
 - Importação manual e Arbeitnow permanecem na API para compatibilidade; a interface oferece LinkedIn e Indeed.
 
-**O envio de candidaturas continua manual.** Envio automático, retorno de empresas, ETL temporário, atualização/expiração de vagas e autenticação multiusuário ainda não estão implementados. Histórico demonstrativo antigo permanece no banco e é ocultado na interface.
+**Envio automático limitado e verificável:** autorize no perfil para que candidaturas selecionadas entrem na fila. O robô tenta uma por vez, com o navegador disponível, e só registra `SENT` após nova confirmação no diálogo do LinkedIn. Resultado incerto fica separado e não é repetido automaticamente. Pendências e motivos aparecem em **Candidaturas**; **Tentar envio automático** permite nova tentativa explícita somente quando nenhum envio ficou incerto. A tela se atualiza a cada 15 segundos. O envio manual continua disponível e requer comprovante para ser registrado.
+
+Retorno de empresas, ETL temporário, atualização/expiração de vagas e autenticação multiusuário ainda não estão implementados. Histórico demonstrativo antigo permanece no banco e é ocultado na interface.
 
 ## Organização
 

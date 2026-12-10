@@ -43,7 +43,7 @@
       </div>
       <div class="section-heading"><div><h2>Oportunidades para você <span class="count" id="selected-count">0</span></h2><p>Conexões que fazem sentido para o seu perfil.</p></div><a href="#opportunities" class="text-link">Ver todas ↗</a></div>
       <div id="overview-jobs" class="job-grid"></div>
-      <div class="bottom-note"><span>◈</span><p><strong>Você está no controle.</strong> O robô prepara o currículo e organiza as vagas. O envio é feito por você na plataforma.</p><a href="#robot">Configurar robô ↗</a></div>
+      <div class="bottom-note"><span>◈</span><p><strong>Você está no controle.</strong> O robô prepara o currículo e organiza as vagas. Envios automáticos dependem da sua autorização e de formulário compatível.</p><a href="#robot">Configurar robô ↗</a></div>
     </section>
     <section id="view-opportunities" aria-labelledby="opportunities-heading" class="view" hidden>
       <div class="page-heading"><div><p class="eyebrow">ENCONTRE SEU CAMINHO</p><h1 id="opportunities-heading">Oportunidades</h1><p>Consulte a pontuação e entenda cada decisão da busca.</p></div><button class="button primary run-button">Buscar vagas agora</button></div>
@@ -189,14 +189,14 @@
             </div>
             <p class="hint">Algumas fontes não informam a senioridade. Filtrar por nível pode ocultar vagas sem essa informação.</p>
           <label class="checkbox" for="automatic-applications"><input id="automatic-applications" type="checkbox" name="automaticApplications" aria-describedby="automatic-applications-help"><span>Autorizar envio automático quando a plataforma permitir</span></label>
-          <p id="automatic-applications-help" class="hint">Os conectores atuais coletam vagas e não enviam candidaturas. Essa autorização, sozinha, não habilita envios.</p>
+          <p id="automatic-applications-help" class="hint">Com autorização, o robô tenta enviar vagas selecionadas pela Candidatura simplificada do LinkedIn. Perguntas sem resposta, sites externos e Indeed ficam para ação manual. Somente uma confirmação da plataforma marca o envio como realizado.</p>
           </details>
         </fieldset>
         <div class="form-actions profile-form-actions"><button type="button" class="button secondary" id="profile-prev" hidden>← Voltar</button><div><button type="button" class="button primary" id="profile-next">Continuar →</button><button type="submit" class="button primary" id="profile-save" hidden>Salvar perfil e continuar →</button></div></div>
       </form>
     </section>
     <section id="view-applications" aria-labelledby="applications-heading" class="view" hidden>
-      <div class="page-heading"><div><p class="eyebrow">ACOMPANHE CADA PASSO</p><h1 id="applications-heading">Candidaturas</h1><p>Revise o currículo, envie na plataforma e registre o andamento.</p></div></div>
+      <div class="page-heading"><div><p class="eyebrow">ACOMPANHE CADA PASSO</p><h1 id="applications-heading">Candidaturas</h1><p>Confira envios confirmados e pendências. Abra o histórico para saber o que aconteceu em cada tentativa.</p></div></div>
       <div id="application-list"></div>
     </section>
     <section id="view-robot" aria-labelledby="robot-heading" class="view" hidden>
@@ -216,9 +216,10 @@
           <label class="full" for="robot-source">Onde você quer procurar?<select id="robot-source" aria-describedby="source-help"><option value="linkedin_indeed">LinkedIn e Indeed</option><option value="linkedin">Somente LinkedIn</option><option value="indeed">Somente Indeed</option></select></label>
           <p id="source-help" class="source-help full">Vagas reais do LinkedIn e do Indeed, conforme seus cargos, palavras-chave e localização.</p>
           <div class="full robot-submit"><button type="submit" class="button primary" id="robot-search" value="search">Salvar e buscar vagas →</button><button type="submit" class="button secondary" value="save">Salvar ajustes</button></div>
+          <div class="full"><button type="button" class="button secondary" id="reanalyze-jobs">Reavaliar vagas salvas</button><p class="hint">Aplica as preferências atuais ao catálogo já coletado, sem abrir os sites novamente. Com envio autorizado, vagas selecionadas ainda não tentadas entram na fila.</p></div>
           <details class="scheduled-controls full"><summary>Programar buscas periódicas <span class="field-note">opcional</span></summary><p class="hint">Use esta opção quando quiser repetir as buscas com o Docker ligado.</p><label for="robot-interval">Intervalo entre buscas (minutos)<input id="robot-interval" type="number" min="5" max="1440" value="60" required></label><div class="robot-actions"><button type="button" class="button primary" data-robot-action="start">Ativar busca periódica</button><button type="button" class="button secondary" data-robot-action="pause">Pausar</button><button type="button" class="button secondary" data-robot-action="stop">Encerrar</button></div></details>
         </form>
-        <p class="hint">A busca prepara o currículo e organiza as oportunidades. O envio das candidaturas é feito por você na plataforma.</p>
+        <p class="hint">A busca prepara currículos e organiza oportunidades. Com autorização no perfil, formulários compatíveis entram na fila de envio. Pendências ficam em Candidaturas.</p>
       </div>
       <div class="panel"><h2>Como sua compatibilidade é calculada</h2><p class="explanation">A primeira versão usa regras determinísticas: preferências eliminam vagas indesejadas e a cobertura das habilidades gera uma pontuação. Quando a fonte não informa requisitos estruturados, comparamos suas habilidades com o texto da vaga. A justificativa fica visível em cada oportunidade.</p><p class="hint">Motor atual: regras explicáveis. IA generativa ainda não está conectada.</p></div>
     </section>

@@ -9,17 +9,19 @@ from fastapi.responses import JSONResponse
 from starlette.concurrency import run_in_threadpool
 
 from jobhunter.database import Database
-from jobhunter.models import Job, JobCollection, JobInput, JobSearch
+from jobhunter.models import Job, JobCollection, JobInput, JobSearch, SubmissionRequest, SubmissionResult
 from jobhunter.stores import JobStore
 from jobhunter.web import AppError, install_errors, not_found
 
 from .browser import BrowserManager
 from .providers import ArbeitnowProvider, IndeedProvider, LinkedInProvider
+from .submissions import LinkedInSubmitter
 
 
-def create_app(database=None, browser=None, providers=None):
+def create_app(database=None, browser=None, providers=None, submitter=None):
     db, manager = database or Database("jobs"), browser or BrowserManager()
     store = JobStore(db)
+    sender = submitter or LinkedInSubmitter(manager)
     sources = {provider.name: provider for provider in (providers or [LinkedInProvider(manager), IndeedProvider(manager), ArbeitnowProvider()])}
 
     async def expire():
@@ -102,6 +104,30 @@ def create_app(database=None, browser=None, providers=None):
     @app.get("/api/browser")
     def browser_state():
         return manager.status()
+
+    @app.post('/api/jobs/{job_id}/submit')
+    def submit(job_id: UUID, body: SubmissionRequest) -> SubmissionResult:
+        vacancy = job(job_id)
+        # Durable claim: an interrupted request is never blindly replayed.
+        with db.connection() as connection:
+            created = connection.execute("INSERT INTO browser_submissions(application_id,job_id,status) VALUES(%s,%s,'SUBMITTING') ON CONFLICT DO NOTHING", (body.applicationId,job_id)).rowcount
+            row = connection.execute('SELECT * FROM browser_submissions WHERE application_id=%s FOR UPDATE', (body.applicationId,)).fetchone()
+            if row['job_id'] != job_id:
+                raise AppError(409,'Identificador de envio já associado a outra vaga.')
+            if not created and row['status'] != 'AWAITING_ACTION':
+                return SubmissionResult.model_validate_json(row['document']) if row['document'] else SubmissionResult(status='SUBMISSION_UNKNOWN',note='Há um envio iniciado sem resultado confirmado. Confira no site antes de repetir.')
+            connection.execute("UPDATE browser_submissions SET status='SUBMITTING',document=NULL,updated_at=now() WHERE application_id=%s",(body.applicationId,))
+        try:
+            result = sender.submit(vacancy, body)
+        except AppError as error:
+            result = SubmissionResult(status='AWAITING_ACTION',note=error.detail[:2000])
+        except Exception:
+            result = SubmissionResult(status='SUBMISSION_UNKNOWN',note='O processamento foi interrompido. Confira no site antes de qualquer nova tentativa.')
+        if result.status == 'SENT' and not result.receipt:
+            result = SubmissionResult(status='SUBMISSION_UNKNOWN',note='A plataforma não forneceu confirmação de envio verificável.')
+        with db.connection() as connection:
+            connection.execute('UPDATE browser_submissions SET status=%s,document=%s,updated_at=now() WHERE application_id=%s', (result.status,result.model_dump_json(),body.applicationId))
+        return result
 
     @app.post("/api/browser/open")
     def open_browser():

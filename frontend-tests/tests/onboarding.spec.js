@@ -39,9 +39,9 @@ test('preserves career tracks and shows distinct seniority rules in robot summar
 });
 
 // All requests are isolated from real profiles, databases and external job sites.
-async function mockApi(page, { profiles = [], active = '', saveGate, runGate, listedProfiles } = {}) {
+async function mockApi(page, { profiles = [], active = '', saveGate, runGate, listedProfiles, applications = [] } = {}) {
   const data = {
-    profiles: structuredClone(profiles), writes: [], analyses: [],
+    profiles: structuredClone(profiles), writes: [], analyses: [], applications:structuredClone(applications),
     browser: {state:'CLOSED',site:null,busy:false,remainingSeconds:0,viewerUrl:'http://localhost:7900/vnc.html?autoconnect=true&resize=scale'},
     robot: { candidateId: active, state: 'PAUSED', intervalMinutes: 60, source: 'linkedin_indeed', lastRun: null, nextRun: null, lastError: null, lastScanned: 0, lastSelected: 0 }
   };
@@ -69,7 +69,12 @@ async function mockApi(page, { profiles = [], active = '', saveGate, runGate, li
       return found ? respond(found) : route.fulfill({ status: 404, json: { detail: 'Perfil não encontrado.' } });
     }
     if(path.endsWith('/analyses')) return respond(data.analyses);
-    if(path === '/api/applications') return respond([]);
+    if(path === '/api/applications') return respond(data.applications);
+    if(path.startsWith('/api/applications/') && path.endsWith('/submit')) {
+      const application=data.applications.find(a=>path.split('/')[3]===a.id);
+      Object.assign(application,{status:'SUBMISSION_UNKNOWN',submissionNote:'Confirme o envio no LinkedIn antes de repetir.'});
+      return respond(application);
+    }
     if(/^\/api\/robots\/[^/]+$/.test(path)) {
       if(method === 'PUT') Object.assign(data.robot, body, { state: 'PAUSED' });
       return respond(data.robot);
@@ -98,6 +103,23 @@ async function lastStep(page) {
   await page.locator('[data-profile-step="2"]').click();
   await expect(page.locator('#profile-preferences')).toBeVisible();
 }
+
+test('shows confirmed and uncertain sends separately and blocks replay of uncertain submissions',async({page})=>{
+  const profile=candidate(); profile.preferences.automaticApplications=true;
+  const applications=[
+    {id:'app-one',title:'Backend Java Jr',company:'Empresa teste',source:'linkedin',status:'AWAITING_ACTION',score:29,url:'https://www.linkedin.com/jobs/view/123/'},
+    {id:'app-two',title:'Estágio em dados',company:'Outra empresa',source:'linkedin',status:'SENT',score:14,url:'https://www.linkedin.com/jobs/view/456/',submissionNote:'Envio confirmado pela plataforma.'},
+  ];
+  const data=await mockApi(page,{profiles:[profile],active:candidateId,applications});
+  await ready(page,'#applications');
+  await expect(page.getByText('Envio confirmado pela plataforma.',{exact:true})).toBeVisible();
+  await expect(page.getByRole('button',{name:'Tentar envio automático',exact:true})).toHaveCount(1);
+  await page.getByRole('button',{name:'Tentar envio automático',exact:true}).click();
+  await expect(page.getByText('Confirmar envio na plataforma',{exact:true})).toBeVisible();
+  await expect(page.getByText('Confirme o envio no LinkedIn antes de repetir.',{exact:true})).toBeVisible();
+  await expect(page.getByRole('button',{name:'Tentar envio automático',exact:true})).toHaveCount(0);
+  expect(data.writes.filter(w=>w.path.endsWith('/submit'))).toHaveLength(1);
+});
 
 test('guides a new profile through validation, preferences, saving and a search', async ({ page }) => {
   const runGate = deferred();

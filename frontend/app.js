@@ -8,7 +8,7 @@ const state = { candidateId: localStorage.getItem('jobhunter.candidate') || '', 
 const profileWizard = new ProfileWizard($('#profile-form'));
 const browserAccess = new BrowserAccess({api,onMessage:message,onChange:syncControls});
 const labels = { overview:'Visão geral', opportunities:'Oportunidades', applications:'Candidaturas', profile:'Meu perfil', robot:'Meu robô' };
-const statusLabels = { AWAITING_ACTION:'Aguardando sua ação', SENT:'Enviada', INTERVIEW:'Em entrevista', REJECTED:'Não selecionada', HIRED:'Contratado', WITHDRAWN:'Retirada' };
+const statusLabels = { AWAITING_ACTION:'Aguardando sua ação', SUBMITTING:'Envio em andamento', SUBMISSION_UNKNOWN:'Confirmar envio na plataforma', SENT:'Enviada', INTERVIEW:'Em entrevista', REJECTED:'Não selecionada', HIRED:'Contratado', WITHDRAWN:'Retirada' };
 const robotLabels = { PAUSED:'Pausado', RUNNING:'Em busca', STOPPED:'Encerrado' };
 const modeLabels = { REMOTE:'Remoto', HYBRID:'Híbrido', ONSITE:'Presencial', UNSPECIFIED:'Não informada' };
 const esc = (value) => String(value ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -94,7 +94,7 @@ function renderJobs() {
 }
 function renderApplications() {
   $('#nav-count').textContent=state.applications.length;
-  $('#application-list').innerHTML=state.applications.length ? state.applications.map(a=>'<article class="panel application-card"><div class="company-avatar">'+esc(a.company.charAt(0))+'</div><div class="app-info"><h3>'+esc(a.title)+'</h3><p>'+esc(a.company)+' · '+a.score+'% de cobertura</p></div><span class="status-tag">'+esc(statusLabels[a.status])+'</span><div class="app-actions"><a class="button secondary" href="/api/applications/'+esc(a.id)+'/resume.pdf" download>↓ Currículo PDF</a><button class="button secondary" data-history="'+esc(a.id)+'">Histórico</button><button class="button secondary" data-status="'+esc(a.id)+'">Atualizar</button>'+'<a class="button primary" href="'+esc(safeUrl(a.url))+'" target="_blank" rel="noopener noreferrer">Abrir vaga ↗</a>'+'</div></article>').join('') : empty('Uma candidatura de cada vez','As vagas selecionadas ganham um currículo personalizado e aparecem aqui.','#robot','Executar primeira busca');
+  $('#application-list').innerHTML=state.applications.length ? state.applications.map(a=>'<article class="panel application-card"><div class="company-avatar">'+esc(a.company.charAt(0))+'</div><div class="app-info"><h3>'+esc(a.title)+'</h3><p>'+esc(a.company)+' · '+a.score+'% de cobertura</p>'+(a.submissionNote?'<p>'+esc(a.submissionNote)+'</p>':'')+'</div><span class="status-tag">'+esc(statusLabels[a.status])+'</span><div class="app-actions">'+(a.status==='AWAITING_ACTION' && state.candidates.find(c=>c.id===state.candidateId)?.preferences.automaticApplications?'<button class="button secondary" data-submit="'+esc(a.id)+'">Tentar envio automático</button>':'')+'<a class="button secondary" href="/api/applications/'+esc(a.id)+'/resume.pdf" download>↓ Currículo PDF</a><button class="button secondary" data-history="'+esc(a.id)+'">Histórico</button><button class="button secondary" data-status="'+esc(a.id)+'">Atualizar</button>'+'<a class="button primary" href="'+esc(safeUrl(a.url))+'" target="_blank" rel="noopener noreferrer">Abrir vaga ↗</a>'+'</div></article>').join('') : empty('Uma candidatura de cada vez','As vagas selecionadas ganham um currículo personalizado e aparecem aqui.','#robot','Executar primeira busca');
 }
 function renderRobot(config=false) {
   const r=state.robot;
@@ -289,10 +289,24 @@ document.querySelectorAll('.run-button').forEach(button=>button.addEventListener
 $('#robot-source').addEventListener('change',renderSourceHelp);
 $('#job-search').addEventListener('input',renderJobs);
 $('#decision-filter').addEventListener('change',renderJobs);
+$('#reanalyze-jobs').addEventListener('click',event=>action(event.currentTarget,async()=>{
+  const id=requireCandidate();
+  await api('/api/robots/'+id+'/reanalyze',{method:'POST'});
+  await refresh();
+  $('#decision-filter').value='ALL'; renderJobs(); location.hash='opportunities';
+  message('Catálogo reavaliado: '+state.robot.lastScanned+' vagas e '+state.robot.lastSelected+' selecionadas. A coleta nos sites não foi repetida.');
+}));
 function dialog(title,body) { $('#dialog-title').textContent=title;$('#dialog-body').innerHTML=body; if(!$('#detail-dialog').open) $('#detail-dialog').showModal(); }
 $('#close-dialog').addEventListener('click',()=>$('#detail-dialog').close());
 $('#detail-dialog').addEventListener('click',event=>{if(event.target===$('#detail-dialog')) {const r=event.target.getBoundingClientRect();if(event.clientX<r.left||event.clientX>r.right||event.clientY<r.top||event.clientY>r.bottom) event.target.close();}});
 document.addEventListener('click',event=>{
+  const submitButton=event.target.closest('[data-submit]');
+  if(submitButton) action(submitButton,async()=>{
+    await api('/api/applications/'+submitButton.dataset.submit+'/submit',{method:'POST'});
+    await refresh();
+    await browserAccess.refresh();
+    message('Tentativa concluída. Confira o status e o histórico da candidatura.');
+  });
   const analysisButton=event.target.closest('[data-analysis]');
   if(analysisButton) {
     const a=state.analyses.find(a=>a.job.id===analysisButton.dataset.analysis);if(!a)return;
@@ -306,7 +320,7 @@ document.addEventListener('click',event=>{
   const statusButton=event.target.closest('[data-status]');
   if(statusButton) {
     const a=state.applications.find(a=>a.id===statusButton.dataset.status);if(!a)return;
-    const transitions={AWAITING_ACTION:['SENT','WITHDRAWN'],SENT:['INTERVIEW','REJECTED','HIRED','WITHDRAWN'],INTERVIEW:['REJECTED','HIRED','WITHDRAWN']};
+    const transitions={SUBMITTING:['SUBMISSION_UNKNOWN'],SUBMISSION_UNKNOWN:['SENT','WITHDRAWN'],AWAITING_ACTION:['SENT','WITHDRAWN'],SENT:['INTERVIEW','REJECTED','HIRED','WITHDRAWN'],INTERVIEW:['REJECTED','HIRED','WITHDRAWN']};
     const next=transitions[a.status]||[];
     if(!next.length){message('Esta candidatura já está encerrada.');return;}
     dialog('Atualizar candidatura','<form id="status-form" data-id="'+esc(a.id)+'"><div class="form-grid"><label class="full">Novo status<select name="status">'+next.map(s=>'<option value="'+s+'">'+esc(statusLabels[s])+'</option>').join('')+'</select></label><label class="full">Comprovante ou referência do envio manual<textarea name="receipt" maxlength="2000" rows="2"></textarea></label><label class="full">Observação<textarea name="note" maxlength="2000" rows="2"></textarea></label><button class="button primary full" type="submit">Registrar atualização</button></div><p class="hint">Marcar como enviada registra um envio que você já realizou. Não envia dados à empresa.</p></form>');

@@ -97,7 +97,9 @@ class RuleBasedMatching:
 def compose_resume(candidate: Candidate, analysis: Analysis) -> Resume:
     p, job = candidate.profile, analysis.job
     text = job.title + " " + job.description + " " + " ".join(job.requirements)
-    skills = [skill for skill in p.skills if contains_term(text, skill)] or p.skills.copy()
+    skills = [skill for skill in p.skills if contains_term(text, skill)]
+    if not skills and not candidate.preferences.careerTracks:
+        skills = p.skills.copy()
     resume = Resume(candidateId=candidate.id, jobId=job.id, name=candidate.name, email=str(candidate.email),
                     phone=candidate.phone, city=candidate.city, targetTitle=f"Candidatura: {job.title} | {job.company}",
                     education=p.education, skills=skills, qualities=p.qualities.copy(), experiences=p.experiences.copy(),

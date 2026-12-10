@@ -1,7 +1,7 @@
 import httpx
 from pydantic import ValidationError
 
-from jobhunter.models import Candidate, Job, JobCollection, JobSearch
+from jobhunter.models import Candidate, Job, JobCollection, JobSearch, SubmissionResult
 from jobhunter.web import AppError, dependency
 
 
@@ -38,6 +38,21 @@ class ProfilesGateway(HttpGateway):
 
 
 class JobsGateway(HttpGateway):
+    def browser_status(self):
+        return self.request('GET', '/api/browser')
+
+    def get(self, job_id):
+        try:
+            return Job.model_validate(self.request('GET', f'/api/jobs/{job_id}'))
+        except ValidationError as error:
+            raise dependency('Serviço de vagas retornou dados incompatíveis.') from error
+
+    def submit(self, job_id, request):
+        try:
+            return SubmissionResult.model_validate(self.request('POST', f'/api/jobs/{job_id}/submit', json=request.model_dump(mode='json')))
+        except ValidationError as error:
+            raise dependency('A plataforma retornou um resultado de envio incompatível.') from error
+
     def collect(self, source: str, search: JobSearch):
         try:
             return JobCollection.model_validate(self.request("POST", "/api/jobs/collect", params={"source": source}, json=search.model_dump(mode="json"))).jobs

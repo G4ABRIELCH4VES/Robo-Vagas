@@ -29,6 +29,10 @@ Strategy é aplicada nos coletores e em `MatchingStrategy`. `SeleniumProvider` c
 
 ## Consistência
 
+Envios usam uma fila separada do ciclo de coleta para não manter a requisição da busca aberta durante formulários externos. A candidatura e o estado `SUBMITTING` são commitados antes da chamada HTTP. O banco de vagas aplica a migração aditiva `V2__browser_submissions.sql` e marca a tentativa por UUID antes de controlar o navegador. Sucesso exige confirmação nova no diálogo; falhas após o clique ficam incertas e não são repetidas. Não há garantia de entrega exatamente uma vez entre banco e plataforma: interrupções são expostas para verificação humana, preservando o histórico.
+
+Para implantação, faça backup dos bancos e atualize job-service antes de automation-service e frontend. A sessão temporária termina no reinício. Voltar ao código anterior à V2 exige restaurar backup compatível ou uma versão que reconheça a migração e os novos estados/campos; não remova marcações de envio para forçar repetição. Uma tentativa `SUBMITTING` remanescente deve ser conferida na plataforma, sem reinício automático.
+
 O banco preserva restrições únicas de identidade das vagas e candidato/vaga. Análise, currículo, candidatura e evento inicial são transacionais; o serviço de vagas possui transação própria. O ciclo usa `FOR UPDATE SKIP LOCKED`; concorrência recebe 409. As chamadas HTTP ainda ocorrem com o lock aberto, consumindo uma conexão: workers com leases são evolução separada. O agendador de lifespan processa até 50 robôs sequencialmente; Uvicorn usa um worker.
 
 Coletas externas devolvem as vagas do ciclo com seus UUIDs persistidos. A origem manual é filtrada antes do limite de 1000. O catálogo mantém o primeiro anúncio deduplicado; atualização, expiração e múltiplas proveniências permanecem pendentes.
